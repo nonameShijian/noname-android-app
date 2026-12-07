@@ -1,4 +1,4 @@
-<?xml version='1.0' encoding='utf-8'?>
+﻿<?xml version='1.0' encoding='utf-8'?>
 <resources xmlns:tools="http://schemas.android.com/tools">
     <!-- ============================= -->
     <!--        应用基础信息            -->
@@ -503,4 +503,56 @@
     <string name="crash_expand_description">展开详情</string>
     <string name="crash_collapse_description">折叠详情</string>
 
+    <!-- 主界面功能按钮名称 -->
+    <string name="function_name_start">开始</string>
+    <string name="function_name_import">导入</string>
+    <string name="function_name_version">版本</string>
+    <string name="function_name_server">联机</string>
+    <string name="function_name_theme">主题</string>
+    <string name="function_name_settings">设置</string>
+
+    <!-- 各功能页的 tab 标题 -->
+    <string name="tab_asset">资源</string>
+    <string name="tab_version">版本</string>
+    <string name="tab_ext_manage">扩展</string>
+    <string name="tab_theme_switch">主题管理</string>
+    <string name="tab_import_file">导入</string>
+    <string name="tab_import_dir">添加目录</string>
+    <string name="tab_import_migration">迁移</string>
+
+    <!-- 列表空状态 -->
+    <string name="common_empty_version_list">暂无游戏主体</string>
+    <string name="common_empty_ext_list">暂无扩展</string>
+    <!-- WebView 更新检测 -->
+    <string name="webview_check_update">检测外部 WebView 更新</string>
+    <string name="webview_check_update_summary">从在线源检查是否有可安装的新版本</string>
+    <string name="webview_check_checking">正在检测…</string>
+    <string name="webview_check_has_update">发现新版本</string>
+    <string name="webview_check_has_update_msg">当前 WebView：%1$s\n版本：%2$s\n\n可更新到：%3$s\n内核架构：%4$s</string>
+    <string name="webview_check_up_to_date">当前已是最新版本</string>
+    <string name="webview_check_up_to_date_msg">当前 WebView：%1$s\n版本：%2$s\n\n在线源中该包名的最高版本为 %3$s，不高于当前版本，无需更新。</string>
+    <string name="webview_check_no_source">未找到更新源</string>
+    <string name="webview_check_no_source_msg">当前使用的 WebView 为：%1$s\n\n在线更新源中没有该包名的条目（常见于 beta / canary / 第三方内核），因此无法通过此渠道更新。</string>
+    <string name="webview_check_no_installable">无可用安装包</string>
+    <string name="webview_check_no_installable_msg">在线源中有该包名，但没有适配本机（%1$s）的安装包。</string>
+    <string name="webview_check_failed">检测失败</string>
+    <string name="webview_check_failed_msg">无法获取 WebView 更新目录，请检查网络后重试。</string>
+    <string name="webview_check_download">下载并安装</string>
+    <string name="webview_update_failed_lower_version">无法安装该 WebView：系统不允许使用版本低于当前 WebView 的内核。\n\n请改选一个不低于当前版本的 WebView 内核。</string>
+    <!-- WebView 选择界面分组 -->
+    <string name="webview_section_system">系统 WebView</string>
+    <string name="webview_section_downloaded">下载 WebView</string>
+    <string name="webview_section_downloaded_empty">还没有下载过 WebView。可在设置页的「检测外部 WebView 更新」中下载。</string>
+    <string name="webview_delete_downloaded_title">删除下载的 WebView</string>
+    <string name="webview_delete_downloaded_msg">确定删除已下载的 WebView %1$s 吗？</string>
+    <string name="webview_section_system_empty">没有检测到可用的系统 WebView。</string>
+    <string name="webview_update_failed_title">WebView 升级失败</string>
+    <string name="webview_update_available_title">WebView 有新版本</string>
+    <string name="webview_update_available_message">检测到可安装的 WebView %1$s。\n\n是否前往设置中下载？</string>
+    <string name="webview_update_available_go">前往设置</string>
+    <string name="webview_download_done">WebView %1$s 已下载，重启应用后生效。</string>
+    <string name="devtools_preparing">正在准备 DevTools 调试器…</string>
+    <string name="devtools_prepare_failed_title">DevTools 准备失败</string>
+    <string name="devtools_prepare_failed_message">无法获取调试器资源：%1$s\n\n请检查网络后重试。</string>
+    <string name="devtools_preparing_message">首次使用需要下载调试器资源（约 25MB），请稍候…</string>
 </resources>

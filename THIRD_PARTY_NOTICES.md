@@ -1,3 +1,68 @@
+# 第三方组件与许可
+
+本项目在开发与打包过程中使用了以下第三方组件。各组件版权归其原作者所有，
+按各自许可证分发。
+
+## Android 运行时依赖
+
+这些库随 APK 一起分发。
+
+| 组件 | 版本 | 许可证 |
+|---|---|---|
+| [AndroidX AppCompat](https://developer.android.com/jetpack/androidx) | 1.7.0 | Apache-2.0 |
+| [AndroidX Core SplashScreen](https://developer.android.com/jetpack/androidx) | — | Apache-2.0 |
+| [AndroidX WebKit](https://developer.android.com/jetpack/androidx) | 1.12.1 | Apache-2.0 |
+| [AndroidX RecyclerView](https://developer.android.com/jetpack/androidx) | 1.4.0 | Apache-2.0 |
+| [AndroidX ViewPager2](https://developer.android.com/jetpack/androidx) | 1.0.0 | Apache-2.0 |
+| [AndroidX DocumentFile](https://developer.android.com/jetpack/androidx) | 1.1.0 | Apache-2.0 |
+| [Material Components](https://github.com/material-components/material-components-android) | 1.13.0 | Apache-2.0 |
+| [Kotlin Standard Library](https://kotlinlang.org/) | — | Apache-2.0 |
+| [Cordova Android](https://github.com/apache/cordova-android) | 14.0.1 | Apache-2.0 |
+| [CordovaLib](https://github.com/apache/cordova-android) | — | Apache-2.0 |
+| [webview-filesystem-loader](https://github.com/nonameShijian/cordova-plugin-webview-filesystem-loader) | 1.0.0 | Apache-2.0 |
+| [OkHttp](https://github.com/square/okhttp) | 5.3.2 | Apache-2.0 |
+| [Glide](https://github.com/bumptech/glide) | 4.12.0 | MIT / Apache-2.0 |
+| [Fastjson](https://github.com/alibaba/fastjson) | 1.2.83 | Apache-2.0 |
+| [EventBus](https://github.com/greenrobot/EventBus) | 3.3.1 | Apache-2.0 |
+| [MMKV](https://github.com/Tencent/MMKV) | 2.2.4 | BSD-3-Clause |
+| [RxJava](https://github.com/ReactiveX/RxJava) | 3.1.12 | Apache-2.0 |
+| [RxAndroid](https://github.com/ReactiveX/RxAndroid) | 3.0.2 | Apache-2.0 |
+| [DialogX](https://github.com/kongzue/DialogX) | — | Apache-2.0 |
+| [PermissionX](https://github.com/guolindev/PermissionX) | 1.8.1 | Apache-2.0 |
+| [Java-WebSocket](https://github.com/TooTallNate/Java-WebSocket) | 1.5.2 | MIT |
+| [EasyFloat](https://github.com/princekin-f/EasyFloat) | 3.0.1 | Apache-2.0 |
+| [Markwon](https://github.com/noties/Markwon) | 4.6.2 | Apache-2.0 |
+| [Shizuku API / Provider](https://github.com/RikkaApps/Shizuku-API) | — | Apache-2.0 |
+| [7-Zip-JBinding-4Android](https://github.com/omicronapps/7-Zip-JBinding-4Android) | 16.02-2.03 | LGPL-2.1 |
+| [zip4j](https://github.com/srikanth-lingala/zip4j) | 2.12.0 | Apache-2.0 |
+
+> **关于 7-Zip-JBinding**：本项目仅通过 Maven 依赖调用其公开接口，未引入也未修改
+> 其源码，仓库中不含 7-Zip 的任何源代码。因此本项目自身的代码不因该组件而
+> 受 LGPL 约束。
+
+## Native 组件
+
+| 组件 | 版本 | 许可证 |
+|---|---|---|
+| [OpenSSL](https://www.openssl.org/) | 3.5.3 | Apache-2.0 |
+
+OpenSSL 许可证全文见 <https://www.openssl.org/source/license.html>。
+
+## 参考实现
+
+以下项目仅作实现参考，未直接引入代码：
+
+- [FoldDevtools](https://github.com/achyuki/FoldDevtools) — DevTools 调试相关实现思路
+
+## WebViewUpgrade
+
+`WebViewUpgrade` 模块基于 [WebViewUpgrade](https://github.com/MRwangqi/WebViewUpgrade)
+修改而来，随本项目源码一起分发。
+
+## npm 依赖（构建工具链）
+
+以下依赖仅用于构建流程，不随 APK 分发。
+
 [@netflix/nerror@1.1.3](https://github.com/Netflix/nerror) - MIT
 [@nodelib/fs.scandir@2.1.5](https://github.com/nodelib/nodelib/tree/master/packages/fs/fs.scandir) - MIT
 [@nodelib/fs.stat@2.0.5](https://github.com/nodelib/nodelib/tree/master/packages/fs/fs.stat) - MIT
@@ -83,3 +148,4 @@
 [with-open-file@0.1.7](https://github.com/raphinesse/with-open-file) - MIT
 [xmlbuilder@15.1.1](https://github.com/oozcitak/xmlbuilder-js) - MIT
 
+<small>* 标记的许可证字段取自该包的元数据，原文为 `Apache*`。</small>

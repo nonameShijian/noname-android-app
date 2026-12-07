@@ -1,5 +1,16 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!--
+  中英文共用一份布局，由 NButton 在运行时切换文字控件的排版方式：
+
+  - 中文：text_lt / text_rb 分居左上与右下，字号固定 38sp（见 n_button_text_style）；
+  - 英文等非中文：只用 text_lt，铺满内容区并居中，单行显示，
+    字号由 autoSizeText 自动缩放，保证长单词（如 Settings）能完整显示。
+
+  autoSizeText 由系统在布局阶段按真实渲染宽度计算，不依赖手动 measureText，
+  因此不会出现算出来的字号与实际渲染不一致的问题。
+-->
 <RelativeLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
     xmlns:tools="http://schemas.android.com/tools"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
@@ -26,7 +37,8 @@
         android:layout_alignParentStart="true"
         android:layout_alignParentTop="true"
         android:layout_marginStart="-0dp"
-        android:layout_marginTop="-0dp" />
+        android:layout_marginTop="-0dp"
+        app:autoSizeTextType="none" />
 
     <TextView
         android:id="@+id/text_rb"

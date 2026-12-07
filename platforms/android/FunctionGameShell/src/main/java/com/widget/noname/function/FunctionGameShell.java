@@ -21,6 +21,9 @@ import com.tencent.mmkv.MMKV;
 import com.widget.noname.Settings;
 import com.widget.noname.common.function.BaseFunction;
 import com.widget.noname.common.util.FileConstant;
+import com.widget.noname.common.util.TutorialConstant;
+import com.widget.noname.tutorial.Tutorial;
+import com.widget.noname.tutorial.TutorialDirector;
 import com.widget.noname.eventbus.GameStartEvent;
 
 import org.greenrobot.eventbus.EventBus;
@@ -38,70 +41,17 @@ public class FunctionGameShell extends BaseFunction {
         return false;
     }
 
+    private Tutorial buildTutorial() {
+        return Tutorial
+                .builder(TutorialConstant.TUTORIAL_IN_FUNCTION_GAME_SHELL,
+                        com.widget.noname.function.functionlibrary.R.string.tutorial_page_start)
+                .message(com.widget.noname.function.functionlibrary.R.string.tutorial_gameshell_01)
+                .message(com.widget.noname.function.functionlibrary.R.string.tutorial_gameshell_03)
+                .build();
+    }
+
     private DialogListBuilder createTutorial() {
-        Context context = this.getContext();
-        DialogListBuilder builder = DialogX.showDialogList();
-        String tutorialTitle = "教程";
-        SharedPreferences prefs = context.getSharedPreferences("nonameyuri", MODE_PRIVATE);
-        SharedPreferences.Editor editor = prefs.edit();
-
-        boolean isBetaVersion = isBetaVersion();
-        if (isBetaVersion) {
-            builder.add(
-                    MessageDialog.build()
-                            .setTitle(tutorialTitle + "——开始按钮")
-                            .setMessage("检测到您是内测版，是否跳过本教程？")
-                            .setCancelable(false)
-                            .setOkButton(android.R.string.ok, (dialog, v) -> {
-                                builder.clear();
-                                editor.putBoolean("readTutorialInFunctionGameShell", true).apply();
-                                checkAndStartGame();
-                                return false;
-                            })
-                            .setCancelButton(android.R.string.cancel)
-            );
-        }
-
-        builder.add(
-                MessageDialog.build()
-                        .setTitle(tutorialTitle + "——开始按钮")
-                        .setMessage("点击开始按钮后，会检测游戏文件，如果配置正确即可启动游戏。")
-                        .setCancelable(false)
-                        .setOkButton(android.R.string.ok)
-        );
-        builder.add(
-                MessageDialog.build()
-                        .setTitle(tutorialTitle + "——开始按钮")
-                        .setMessage("设置页面中有“自动进入游戏”设置，开启后，如果配置正确则会立即进入游戏而不是处于主页面。")
-                        .setCancelable(false)
-                        .setOkButton(android.R.string.ok)
-        );
-        builder.add(
-                MessageDialog.build()
-                        .setTitle(tutorialTitle + "——开始按钮")
-                        .setMessage("需要注意的是，启动游戏指的是启动你设置为游戏主体的那个HTML项目。\n所以你必须先导入一个完整的HTML项目，再设置为游戏主体，才可以正常启动游戏。\n，如果因您主动导入的任何HTML项目文件造成的任何损失和法律后果，开发者不承担任何责任。")
-                        .setCancelable(false)
-                        .setOkButton(android.R.string.ok)
-        );
-        builder.add(
-                MessageDialog.build()
-                        .setTitle(tutorialTitle + "——开始按钮")
-                        .setMessage("您可以通过使用本App打开压缩包的方式导入一个html项目，并且可以在版本按钮的版本子页面设置游戏主体。")
-                        .setCancelable(false)
-                        .setOkButton(android.R.string.ok)
-        );
-        builder.add(
-                MessageDialog.build()
-                        .setTitle(tutorialTitle + "——开始按钮")
-                        .setMessage("本页面的教程结束，欢迎使用无名杀。")
-                        .setCancelable(false)
-                        .setOkButton(android.R.string.ok)
-                        .onDismiss(dialog -> {
-                            editor.putBoolean("readTutorialInFunctionGameShell", true).apply();
-                            checkAndStartGame();
-                        })
-        );
-        return builder;
+        return TutorialDirector.build(getContext(), buildTutorial(), this::checkAndStartGame);
     }
 
     private boolean check() {
@@ -178,7 +128,7 @@ public class FunctionGameShell extends BaseFunction {
 
     @Override
     public void onClick() {
-        if (!this.getContext().getSharedPreferences("nonameyuri", MODE_PRIVATE).getBoolean("readTutorialInFunctionGameShell", false)) {
+        if (!TutorialDirector.isCompleted(getContext(), TutorialConstant.TUTORIAL_IN_FUNCTION_GAME_SHELL)) {
             DialogListBuilder builder = createTutorial();
             builder.show();
         } else {

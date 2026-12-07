@@ -22,6 +22,10 @@ public class WebViewUpgradeAppCompatActivity extends AppCompatActivity {
 
         Bundle extras = getIntent().getExtras();
 
+        // 必须在 upgrade() 之前记录：替换生效后 PackageManager 返回的
+        // 就是被改写的值，届时无法再取得系统真实的 WebView 版本
+        SystemWebViewInfo.recordSystemBaseline(this);
+
         WebViewUpgradeUtils webViewUpgradeUtils = new WebViewUpgradeUtils();
         webViewUpgradeUtils.upgrade(this, () -> {
             // 切换到主线程执行

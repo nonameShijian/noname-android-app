@@ -37,6 +37,8 @@ import com.kongzue.dialogx.util.DialogListBuilder;
 import com.widget.noname.LaunchActivity;
 import com.widget.noname.Settings;
 import com.widget.noname.TutorialFragment;
+import com.widget.noname.common.util.TutorialConstant;
+import com.widget.noname.tutorial.Tutorial;
 import com.widget.noname.eventbus.SettingsChangeEvent;
 import com.widget.noname.eventbus.ThemeRefreshEvent;
 import com.widget.noname.function.functiontheme.R;
@@ -251,64 +253,15 @@ public class ThemeSwitchFragment extends TutorialFragment {
         return 0;
     }
 
+    @NonNull
     @Override
-    protected boolean isTutorialCompleted() {
-        Context context = this.getContext();
-        SharedPreferences prefs = context.getSharedPreferences("nonameyuri", MODE_PRIVATE);
-        return prefs.getBoolean("readTutorialInThemeSwitchFragment", false);
-    }
-
-    @Override
-    protected DialogListBuilder createTutorial() {
-        DialogListBuilder builder = DialogX.showDialogList();
-        String tutorialTitle = "教程";
-        SharedPreferences prefs = getContext().getSharedPreferences("nonameyuri", MODE_PRIVATE);
-        SharedPreferences.Editor editor = prefs.edit();
-
-        boolean isBetaVersion = isBetaVersion();
-        if (isBetaVersion) {
-            builder.add(
-                    MessageDialog.build()
-                            .setTitle(tutorialTitle + "——主题按钮——主题管理")
-                            .setMessage("检测到您是内测版，是否跳过本教程？")
-                            .setCancelable(false)
-                            .setOkButton(android.R.string.ok, (dialog, v) -> {
-                                builder.clear();
-                                editor.putBoolean("readTutorialInThemeSwitchFragment", true).apply();
-                                return false;
-                            })
-                            .setCancelButton(android.R.string.cancel)
-            );
-        }
-
-        MessageDialog dialog1 = MessageDialog.build()
-                .setTitle(tutorialTitle + "——主题按钮——主题管理")
-                .setMessage("主题管理界面将显示您所有的主题信息。\n您可以点击使用某个主题或**长按删除某个主题**，也可以通过底部按钮或应用外部导入第三方主题。")
-                .setCancelable(false)
-                .setOkButton(android.R.string.ok);
-        DialogXUtil.setupMarkdownForMessage(dialog1);
-        builder.add(dialog1);
-
-        MessageDialog dialog2 = MessageDialog.build()
-                .setTitle(tutorialTitle + "——主题按钮——主题管理")
-                .setMessage("由于主题写法每个版本不固定，您可以通过[项目主页](https://github.com/nonameShijian/noname-android-app)来查看最新版本的主题写法")
-                .setCancelable(false)
-                .setOkButton(android.R.string.ok);
-        DialogXUtil.setupMarkdownForMessage(dialog2);
-        builder.add(dialog2);
-
-        builder.add(
-                MessageDialog.build()
-                        .setTitle(tutorialTitle + "——主题按钮——主题管理")
-                        .setMessage("本页面的教程结束，欢迎使用无名杀。")
-                        .setCancelable(false)
-                        .setOkButton(android.R.string.ok)
-                        .onDismiss(dialog -> {
-                            editor.putBoolean("readTutorialInThemeSwitchFragment", true).apply();
-                        })
-        );
-
-        return builder;
+    protected Tutorial buildTutorial() {
+        return Tutorial
+                .builder(TutorialConstant.TUTORIAL_IN_FUNCTION_THEME_THEME_SWITCH_FRAGMENT,
+                        com.widget.noname.function.functionlibrary.R.string.tutorial_page_theme_switch)
+                .markdown(com.widget.noname.function.functionlibrary.R.string.tutorial_theme_switch_01)
+                .markdown(com.widget.noname.function.functionlibrary.R.string.tutorial_theme_switch_02)
+                .build();
     }
 
     private void updateThemes() {

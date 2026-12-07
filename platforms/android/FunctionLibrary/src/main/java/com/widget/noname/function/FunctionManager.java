@@ -31,7 +31,8 @@ public class FunctionManager {
 
             if (o != null) {
                 o.setContainer(container);
-                functionMap.put(f.getName(), o);
+                // 用 path（类名）作为稳定 key：不随界面语言变化
+                functionMap.put(f.getPath(), o);
             }
         });
     }
@@ -60,7 +61,8 @@ public class FunctionManager {
     }
 
     public boolean checkToSwitch(String functionName) {
-        BaseFunction baseFunction = functionMap.get(functionName);
+        // 兼容旧调用：外部可能传入的是显示名称（如「开始」），统一映射为稳定 key
+        BaseFunction baseFunction = functionMap.get(FunctionKey.fromLegacyName(functionName));
 
         if (null != baseFunction) {
             boolean hasView = baseFunction.hasView();

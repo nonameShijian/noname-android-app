@@ -19,6 +19,7 @@
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:text="@string/common_sort_order"
+            android:textAllCaps="false"
             android:drawableStart="@android:drawable/ic_menu_sort_by_size"
             style="@style/normal_shadow_style"/>
     </LinearLayout>

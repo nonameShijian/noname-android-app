@@ -6,7 +6,9 @@ plugins {
 android {
     namespace "com.kongzue.dialogx.sharedialog"
     compileSdk {
-        version = release(36)
+        version = release(37) {
+            minorApiLevel = 2
+        }
     }
 
     defaultConfig {

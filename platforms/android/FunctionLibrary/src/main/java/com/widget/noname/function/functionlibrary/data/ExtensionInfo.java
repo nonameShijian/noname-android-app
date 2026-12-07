@@ -8,6 +8,11 @@ public class ExtensionInfo {
     private String forumURL;
     private String version;
     private boolean enabled;
+    /**
+     * 开关状态是否已经从 WebView 同步过。
+     * 为 false 时表示「还不知道真实状态」，界面上不应该把开关当成「已关闭」去回写数据库。
+     */
+    private boolean stateKnown;
 
     public ExtensionInfo() {
     }
@@ -76,5 +81,13 @@ public class ExtensionInfo {
 
     public void setEnabled(boolean enabled) {
         this.enabled = enabled;
+    }
+
+    public boolean isStateKnown() {
+        return stateKnown;
+    }
+
+    public void setStateKnown(boolean stateKnown) {
+        this.stateKnown = stateKnown;
     }
 }

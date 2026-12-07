@@ -1,4 +1,4 @@
-<?xml version='1.0' encoding='utf-8'?>
+﻿<?xml version='1.0' encoding='utf-8'?>
 <resources xmlns:tools="http://schemas.android.com/tools">
     <!-- ============================= -->
     <!--        Basic App Info         -->
@@ -502,4 +502,57 @@
     <string name="crash_report_footer">=================================</string>
     <string name="crash_expand_description">Expand details</string>
     <string name="crash_collapse_description">Collapse details</string>
+
+    <!-- Main screen function button names -->
+    <string name="function_name_start">Start</string>
+    <string name="function_name_import">Import</string>
+    <string name="function_name_version">Version</string>
+    <string name="function_name_server">Online</string>
+    <string name="function_name_theme">Theme</string>
+    <string name="function_name_settings">Settings</string>
+
+    <!-- Tab titles of each function page -->
+    <string name="tab_asset">Resource</string>
+    <string name="tab_version">Version</string>
+    <string name="tab_ext_manage">Extension</string>
+    <string name="tab_theme_switch">Theme</string>
+    <string name="tab_import_file">Import</string>
+    <string name="tab_import_dir">Add Directory</string>
+    <string name="tab_import_migration">Migrate</string>
+
+    <!-- Empty list states -->
+    <string name="common_empty_version_list">No game content</string>
+    <string name="common_empty_ext_list">No extensions</string>
+    <!-- WebView update check -->
+    <string name="webview_check_update">Check for WebView updates</string>
+    <string name="webview_check_update_summary">Look for a newer installable version from the online source</string>
+    <string name="webview_check_checking">Checking…</string>
+    <string name="webview_check_has_update">Update available</string>
+    <string name="webview_check_has_update_msg">Current WebView: %1$s\nVersion: %2$s\n\nUpdate to: %3$s\nArchitecture: %4$s</string>
+    <string name="webview_check_up_to_date">Already up to date</string>
+    <string name="webview_check_up_to_date_msg">Current WebView: %1$s\nVersion: %2$s\n\nThe highest version for this package in the online source is %3$s, which is not newer, so no update is needed.</string>
+    <string name="webview_check_no_source">No update source found</string>
+    <string name="webview_check_no_source_msg">Current WebView: %1$s\n\nThe online source has no entry for this package (common for beta / canary / third-party kernels), so it cannot be updated through this channel.</string>
+    <string name="webview_check_no_installable">No installable package</string>
+    <string name="webview_check_no_installable_msg">The online source has this package, but no build suitable for this device (%1$s).</string>
+    <string name="webview_check_failed">Check failed</string>
+    <string name="webview_check_failed_msg">Unable to fetch the WebView update catalog. Please check your network and try again.</string>
+    <string name="webview_check_download">Download and install</string>
+    <string name="webview_update_failed_lower_version">Cannot install this WebView: the system does not allow a WebView older than the current one.\n\nPlease choose a WebView version that is not lower than the current one.</string>
+    <!-- WebView selection sections -->
+    <string name="webview_section_system">System WebView</string>
+    <string name="webview_section_downloaded">Downloaded WebView</string>
+    <string name="webview_section_downloaded_empty">No WebView downloaded yet. Use "Check for WebView updates" in Settings to download one.</string>
+    <string name="webview_delete_downloaded_title">Delete downloaded WebView</string>
+    <string name="webview_delete_downloaded_msg">Delete the downloaded WebView %1$s?</string>
+    <string name="webview_section_system_empty">No usable system WebView detected.</string>
+    <string name="webview_update_failed_title">WebView update failed</string>
+    <string name="webview_update_available_title">New WebView available</string>
+    <string name="webview_update_available_message">WebView %1$s is available.\n\nGo to Settings to download it?</string>
+    <string name="webview_update_available_go">Go to Settings</string>
+    <string name="webview_download_done">WebView %1$s downloaded. It takes effect after restarting the app.</string>
+    <string name="devtools_preparing">Preparing DevTools…</string>
+    <string name="devtools_prepare_failed_title">Failed to prepare DevTools</string>
+    <string name="devtools_prepare_failed_message">Unable to get debugger resources: %1$s\n\nPlease check your network and try again.</string>
+    <string name="devtools_preparing_message">Downloading debugger resources (~25MB) for first use, please wait…</string>
 </resources>

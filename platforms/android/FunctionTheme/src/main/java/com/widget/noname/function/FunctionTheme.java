@@ -23,6 +23,7 @@ import com.widget.noname.function.functionlibrary.data.ImportEventViewModel;
 import com.widget.noname.function.functiontheme.R;
 import com.widget.noname.function.functiontheme.adapter.ThemeFragmentAdapter;
 import com.widget.noname.util.PagerHelper;
+import com.widget.noname.util.TabHelper;
 
 import org.greenrobot.eventbus.EventBus;
 import org.greenrobot.eventbus.Subscribe;
@@ -30,9 +31,12 @@ import org.greenrobot.eventbus.ThreadMode;
 
 public class FunctionTheme extends BaseFunction {
     private static final String TAG = "FunctionTheme";
-    private final String[] fragments = new String[] {
-            "主题管理"
-    };;
+
+    /** tab 标题：使用字符串资源，跟随系统语言 */
+    private static final int[] TAB_TITLES = {
+            com.widget.noname.function.functionlibrary.R.string.tab_theme_switch,
+    };
+
     private ViewPager2 viewPager2 = null;
     private ImportEventViewModel viewModel;
 
@@ -70,7 +74,13 @@ public class FunctionTheme extends BaseFunction {
         // viewPager2.setCurrentItem(int, boolean); // boolean表示是否启用滑动动画
 
         TabLayout tabLayout = view.findViewById(R.id.tab_layout);
-        new TabLayoutMediator(tabLayout, viewPager2, (tab, position) -> tab.setText(fragments[position])).attach();
+        new TabLayoutMediator(tabLayout, viewPager2, (tab, position) -> {
+            tab.setText(activity.getString(TAB_TITLES[position]));
+            // Material 的 Tab 默认 textAllCaps=true，英文会被强制显示为大写
+            TabHelper.disableAllCaps(tab);
+        }).attach();
+        // 首次回调时文字控件可能尚未就绪，attach 后整体再处理一次
+        TabHelper.disableAllCaps(tabLayout);
 
         viewModel = new ViewModelProvider(activity).get(ImportEventViewModel.class);
         viewModel.getNavigationEvent().observe(activity, funNameAndTabName -> {
@@ -78,21 +88,12 @@ public class FunctionTheme extends BaseFunction {
                 String[] split = funNameAndTabName.split("-");
                 if (split.length == 2) {
                     String funName = split[0];
-                    if (!funName.equals("主题")) return;
+                    if (!funName.equals(com.widget.noname.function.FunctionKey.THEME)) return;
                     String tabName = split[1];
-                    // 查找 tabName 在 fragments 数组中的位置
-                    int targetPosition = -1;
-                    for (int i = 0; i < fragments.length; i++) {
-                        if (fragments[i].equals(tabName)) {
-                            targetPosition = i;
-                            break;
-                        }
-                    }
-                    if (targetPosition != -1) {
-                        int finalTargetPosition = targetPosition;
-                        // 延迟 100ms 执行
+                    // 只有一页，按 key 匹配到即切换
+                    if (PagerHelper.SUB_FRAGMENT_THEME_SWITCH.equals(tabName)) {
                         new Handler(Looper.getMainLooper()).postDelayed(() -> {
-                            viewPager2.setCurrentItem(finalTargetPosition, true); // true 表示启用滑动动画
+                            viewPager2.setCurrentItem(0, true); // true 表示启用滑动动画
                             // 发送专门的刷新事件
                             EventBus.getDefault().post(new ThemeRefreshEvent());
                         }, 100);

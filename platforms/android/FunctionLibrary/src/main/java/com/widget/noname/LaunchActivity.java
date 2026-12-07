@@ -44,10 +44,18 @@ import com.kongzue.dialogx.dialogs.MessageDialog;
 import com.kongzue.dialogx.dialogs.WaitDialog;
 import com.kongzue.dialogx.interfaces.BaseDialog;
 import com.kongzue.dialogx.util.DialogListBuilder;
+import com.widget.noname.util.PagerHelper;
 import com.widget.noname.upgrade.WebViewUpgradeAppCompatActivity;
+import com.widget.noname.upgrade.WebViewUpgradeUtils;
+import com.widget.noname.upgrade.catalog.WebViewCatalog;
+import com.widget.noname.upgrade.catalog.WebViewPackageEntry;
+import com.widget.noname.upgrade.catalog.WebViewUpdateChecker;
 import com.tencent.mmkv.MMKV;
 import com.widget.noname.common.animation.AnimatorUtil;
 import com.widget.noname.common.util.FileConstant;
+import com.widget.noname.common.util.TutorialConstant;
+import com.widget.noname.tutorial.Tutorial;
+import com.widget.noname.tutorial.TutorialDirector;
 import com.widget.noname.function.functionlibrary.config.ImportConfig;
 import com.widget.noname.function.functionlibrary.data.ImportEventViewModel;
 import com.widget.noname.function.functionlibrary.data.MessageType;
@@ -60,6 +68,10 @@ import com.widget.noname.eventbus.UriReceivedEvent;
 import com.widget.noname.function.FunctionBean;
 import com.widget.noname.function.FunctionManager;
 import com.widget.noname.function.functionlibrary.R;
+import com.widget.noname.function.FunctionKey;
+import com.widget.noname.startup.HostsLoader;
+import com.widget.noname.startup.StartupTasks;
+import com.widget.noname.theme.ThemeIntegrity;
 import com.widget.noname.nativelib.NativeLib;
 import com.widget.noname.nonameui.NButton;
 import com.widget.noname.okhttp.DownloadService;
@@ -83,6 +95,7 @@ import java.io.InputStreamReader;
 import java.net.InetAddress;
 import java.net.UnknownHostException;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.List;
 import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.concurrent.TimeUnit;
@@ -116,8 +129,13 @@ public class LaunchActivity extends WebViewUpgradeAppCompatActivity implements V
     private final View.OnClickListener functionButtonListener = v -> {
         if (v instanceof NButton) {
 
-            String buttonText = ((NButton) v).getButtonText();
-            boolean checked = functionManager.checkToSwitch(buttonText);
+            // 用稳定 key（类名）而不是显示文本，避免切换语言后失效
+            Object tag = v.getTag();
+            if (!(tag instanceof String)) {
+                return;
+            }
+            String functionKey = (String) tag;
+            boolean checked = functionManager.checkToSwitch(functionKey);
 
             if (checked) {
                 showFunctionContainer();
@@ -136,19 +154,11 @@ public class LaunchActivity extends WebViewUpgradeAppCompatActivity implements V
 
         setContentView(R.layout.activity_launch2);
 
-        File themePackageDir = new File(getFilesDir(), "theme_package");
-        // 要删除的四个主题文件夹名称
-        String[] themeFolders = {"原版主题", "小无主题", "教主主题", "默认主题"};
-        // 遍历并删除指定的主题文件夹
-        for (String folderName : themeFolders) {
-            File themeFolder = new File(themePackageDir, folderName);
-            if (themeFolder.exists()) {
-                FileUtil.deleteFolderRecursively(themeFolder);
-                Log.d("ThemeUpdate", "已删除: " + folderName);
-            }
-        }
-        // 解压主题
-        FileUtil.copyAssetFolder(getAssets(), "themes", new File(getFilesDir(), "theme_package").getAbsolutePath());
+        // 内置主题的释放与校验。
+        // 目的仍是防止用户替换内置主题素材，但不再每次启动都重写 20MB：
+        // 启动时只比对磁盘文件大小（见 ThemeIntegrity），一致就跳过；
+        // 不一致才删除并重新释放，且整个过程放在后台线程，不阻塞界面。
+        ensureBuiltInThemes();
 
         backgroundImage = findViewById(R.id.image_background);
         setBackgroundImage();
@@ -199,7 +209,7 @@ public class LaunchActivity extends WebViewUpgradeAppCompatActivity implements V
             @Override
             public void onStart() {
                 runOnUiThread(() -> {
-                    boolean checked = functionManager.checkToSwitch("导入");
+                    boolean checked = functionManager.checkToSwitch(FunctionKey.IMPORT);
                     if (checked) {
                         showFunctionContainer();
                     }
@@ -244,7 +254,7 @@ public class LaunchActivity extends WebViewUpgradeAppCompatActivity implements V
                                             return false;
                                         })
                                         .setCancelButton(android.R.string.cancel, (baseDialog, view) -> {
-                                            viewModel.navigateTo("版本", "版本");
+                                            viewModel.navigateTo(FunctionKey.VERSION, PagerHelper.SUB_FRAGMENT_VERSION);
                                             return false;
                                         })
                                         .show();
@@ -256,10 +266,10 @@ public class LaunchActivity extends WebViewUpgradeAppCompatActivity implements V
                         }
                         else if (importConfig.getName().equals("无名杀·扩展包") || importConfig.getName().equals("无名杀·扩展包(ts)")) {
                             tip(R.string.import_status_extension_complete).iconSuccess().show();
-                            viewModel.navigateTo("版本", "扩展");
+                            viewModel.navigateTo(FunctionKey.VERSION, PagerHelper.SUB_FRAGMENT_EXT_MANAGE);
                         }
                         else if (importConfig.getName().equals("主题包")) {
-                            viewModel.navigateTo("主题", "主题管理");
+                            viewModel.navigateTo(FunctionKey.THEME, PagerHelper.SUB_FRAGMENT_THEME_SWITCH);
                         }
                         // 其他包
                         else {
@@ -306,159 +316,92 @@ public class LaunchActivity extends WebViewUpgradeAppCompatActivity implements V
         }
         // Functions会加载webview
         initFunctions();
-        deleteDownloadCache();
-        loadHostsAndInitClient();
+
+        // 后台任务（hosts 加载、清理下载缓存）在启动页已提前开始；
+        // 这里兜底调用一次，覆盖「用户在设置里关闭了启动页」的情况。
+        StartupTasks.preload(this);
+
+        // hosts 数据可能仍在后台加载，回调会切回主线程再弹后续对话框
+        waitHostsThenContinue();
+    }
+
+    /**
+     * 等待 hosts 数据就绪后，在主线程继续启动流程（隐私协议 -> 教程 -> 检查更新）。
+     *
+     * <p>hosts 的加载本身在后台线程，这里只是等它的结果，
+     * 不会把网络请求和 DNS 解析搬到 UI 线程上。
+     */
+    private void waitHostsThenContinue() {
+        new Thread(() -> {
+            HostsLoader.await(3000);
+            runOnUiThread(this::afterLoadHosts);
+        }, "hosts-wait").start();
+    }
+
+    /**
+     * 确保内置主题已按 APK 内的内容释放到 files/theme_package。
+     *
+     * <p>做法：先用 ThemeIntegrity 比对磁盘文件与编译期生成的清单，
+     * 全部吻合就直接返回（毫秒级）；否则删除对应主题目录后重新释放。
+     *
+     * <p>重新释放可能涉及约 20MB 的读写，统一放到后台线程执行，
+     * 避免阻塞启动。首次安装或用户改动过主题时才会走到这条路径。
+     */
+    private void ensureBuiltInThemes() {
+        // 先做一次轻量校验，已完整则无需任何 IO
+        if (ThemeIntegrity.isIntact(this)) {
+            Log.d(TAG, "内置主题校验通过，跳过释放");
+            return;
+        }
+
+        final Context appContext = getApplicationContext();
+        new Thread(() -> {
+            long t0 = System.currentTimeMillis();
+            try {
+                File themePackageDir = new File(appContext.getFilesDir(), ThemeIntegrity.THEME_PACKAGE_DIR);
+                String[] themeFolders = {"原版主题", "小无主题", "教主主题", "默认主题"};
+                for (String folderName : themeFolders) {
+                    File themeFolder = new File(themePackageDir, folderName);
+                    if (themeFolder.exists()) {
+                        FileUtil.deleteFolderRecursively(themeFolder);
+                    }
+                }
+                FileUtil.copyAssetFolder(appContext.getAssets(), "themes",
+                        themePackageDir.getAbsolutePath());
+                Log.d(TAG, "内置主题已重新释放，耗时 " + (System.currentTimeMillis() - t0) + "ms");
+
+                // 首次安装时主题是本次才释放出来的。此前的 setBackgroundImage()
+                // 因为文件还不存在，只能退到默认图；这里在释放完成后刷新一次，
+                // 用户不必重启就能看到自己选的主题。
+                runOnUiThread(() -> {
+                    if (isFinishing() || isDestroyed()) {
+                        return;
+                    }
+                    setBackgroundImage();
+                });
+            } catch (Exception e) {
+                Log.e(TAG, "释放内置主题失败", e);
+            }
+        }, "theme-release").start();
+    }
+
+    private Tutorial buildTutorial() {
+        LinearLayout linearLayout = findViewById(R.id.function_buttons);
+        return Tutorial
+                .builder(TutorialConstant.TUTORIAL_IN_LAUNCH_ACTIVITY,
+                        com.widget.noname.function.functionlibrary.R.string.tutorial_page_main)
+                .markdown(com.widget.noname.function.functionlibrary.R.string.tutorial_launch_01)
+                .markdown(com.widget.noname.function.functionlibrary.R.string.tutorial_launch_02)
+                .guide(linearLayout)
+                .message(com.widget.noname.function.functionlibrary.R.string.tutorial_launch_04)
+                .guide(versionText, 1)
+                .message(com.widget.noname.function.functionlibrary.R.string.tutorial_launch_05)
+                .build();
     }
 
     private DialogListBuilder createTutorial() {
         hideFunctionContainer();
-
-        DialogListBuilder builder = DialogX.showDialogList();
-        String tutorialTitle = "教程";
-        SharedPreferences prefs = getSharedPreferences("nonameyuri", MODE_PRIVATE);
-        SharedPreferences.Editor editor = prefs.edit();
-
-        boolean isBetaVersion = isBetaVersion();
-        if (isBetaVersion) {
-            builder.add(
-                    MessageDialog.build()
-                            .setTitle(tutorialTitle + "——主页面")
-                            .setMessage("检测到您是内测版，是否跳过本教程？")
-                            .setCancelable(false)
-                            .setOkButton(android.R.string.ok, (dialog, v) -> {
-                                builder.clear();
-                                editor.putBoolean("readTutorialInLaunchActivity", true).apply();
-                                return false;
-                            })
-                            .setCancelButton(android.R.string.cancel)
-            );
-        }
-
-        MessageDialog dialog1 = MessageDialog.build()
-                .setTitle(tutorialTitle + "——主页面")
-                .setMessage("# 欢迎使用「无名杀」App\n" +
-                        "## 关于我们\n" +
-                        "本App是一个专为HTML5项目打造的增强型浏览器。我们以完全免费、开源、无广告的方式，为您提供流畅的Web应用运行体验。App的核心功能源于小有名气的开源卡牌游戏框架——**「无名杀」**。\n" +
-                        "\n" +
-                        "## 项目声明与安全提示\n" +
-                        "“无名杀”是由社区主导开发的开源项目，其所有官方资源均免费。请您警惕：\n" +
-                        "\n" +
-                        "- **收费或变相收费**的版本\n" +
-                        "\n" +
-                        "- **内含广告（包括色情、赌博等不良信息）** 的版本\n" +
-                        "\n" +
-                        "- **对源码进行加密混淆的**版本\n" +
-                        "\n" +
-                        "此类版本可能违反开源协议，并存在安全隐患。如需获取正版资源，请访问下方官方渠道。\n" +
-                        "\n" +
-                        "## 本App的独特之处\n" +
-                        "除了完美运行“无名杀”，我们对其进行了深度解耦。这意味着您可以**轻松导入其他HTML5项目的压缩包**，将其转换为独立的本地应用。本App是一个**通用的、功能增强的WebView容器**。\n" +
-                        "\n" +
-                        "## 想了解更多？\n" +
-                        "\n" +
-                        "本App开源项目主页：[GitHub](https://github.com/nonameShijian/noname-android-app)\n" +
-                        "\n" +
-                        "「无名杀」开源项目主页：[GitHub](https://github.com/libnoname/noname)\n" +
-                        "\n" +
-                        "「无名杀」官方社区交流频道：[腾讯频道-无名杀](https://pd.qq.com/s/clveb80q8)")
-                .setCancelable(false)
-                .setOkButton(android.R.string.ok);
-        DialogXUtil.setupMarkdownForMessage(dialog1);
-        builder.add(dialog1);
-
-        MessageDialog dialog2 = MessageDialog.build()
-                .setTitle(tutorialTitle + "——主页面")
-                .setMessage("本App是由[noname-plus](https://github.com/zhaiyanqi/noname-plus)和[noname-shijian-android](https://github.com/nonameShijian/noname-shijian-android)两个项目合并而来，因此有了两个项目的绝大部分功能，并在此基础上进行了新功能的开发和优化。\n" +
-                        "\n" +
-                        "以导入功能为例，本App对导入功能进行了绝大部分的优化，包括但不限于性能和UI等等。\n" +
-                        "\n" +
-                        "下面表格用于对比以前的App的导入压缩包格式的支持情况：\n" +
-                        "\n" +
-                        "| 压缩包格式 | 本App | 诗笺版 | 增强版 |\n" +
-                        "| :---: | :---: | :---: | :---: |\n" +
-                        "| zip | 支持 | 支持 | 支持 |\n" +
-                        "| 7z | 支持 | 不支持 | 支持，但不能解析密码 |\n" +
-                        "| rar | 支持 | 不支持 | 不支持 |\n" +
-                        "| tar | 支持 | 不支持 | 不支持 |\n" +
-                        "\n" +
-                        "下面表格用于对比以前的App的导入压缩包类别的支持情况：\n" +
-                        "\n" +
-                        "| 功能 | 本App | 诗笺版 | 增强版 |\n" +
-                        "| :---: | :---: | :---: | :---: |\n" +
-                        "| 无名杀项目 | 支持 | 支持 | 支持 |\n" +
-                        "| 无名杀扩展 | 支持，但需要info.json | 支持 | 不支持 |\n" +
-                        "| 扩展自定义类别(如骨骼包) | 支持，但需扩展配置 | 不支持 | 不支持 |\n" +
-                        "| 其它html项目 | 支持 | 不支持 | 不支持 |\n" +
-                        "\n" +
-                        "下面表格用于对比以前的App的导入功能的支持情况：\n" +
-                        "\n" +
-                        "| 功能 | 本App | 诗笺版 | 增强版 |\n" +
-                        "| :---: | :---: | :---: | :---: |\n" +
-                        "| APP外导入 | 支持 | 支持 | 支持 |\n" +
-                        "| 独立UI显示 | 支持 | 支持 | 不支持 |\n" +
-                        "| 从指定文件夹导入 | 支持 | 不支持 | 不支持 |")
-                .setCancelable(false)
-                .setOkButton(android.R.string.ok);
-
-        DialogXUtil.setupMarkdownForMessage(dialog2);
-        builder.add(dialog2);
-
-        builder.add(MessageDialog.build()
-                .setTitle(tutorialTitle + "——主页面")
-                .setMessage("现在开始进行教程环节。")
-                .setCancelable(false)
-                .setOkButton(android.R.string.ok));
-
-        LinearLayout linearLayout = findViewById(R.id.function_buttons);
-
-        builder.add(
-                GuideDialog.build()
-                        .baseView(linearLayout)
-                        .setStageLightType(GuideDialog.STAGE_LIGHT_TYPE.RECTANGLE)
-                        .setAlign(CustomDialog.ALIGN.TOP_CENTER)
-                        .onShow(dialog -> {
-                            DialogXUtil.startFlashingAnimation((GuideDialog) dialog, 2); // 闪烁2轮
-                        })
-        );
-
-        builder.add(
-                MessageDialog.build()
-                        .setTitle(tutorialTitle + "——主页面")
-                        .setMessage("在主页面中有如下按钮，其中每一个按钮都对应本应用的一种主要功能。\n为了避免篇幅过长，具体内容将再点击对应按钮后进行进一步的教程讲解。")
-                        .setCancelable(false)
-                        .setOkButton(android.R.string.ok)
-        );
-
-        builder.add(
-                GuideDialog.build()
-                        .baseView(versionText)
-                        .setStageLightType(GuideDialog.STAGE_LIGHT_TYPE.RECTANGLE)
-                        .setAlign(CustomDialog.ALIGN.TOP_CENTER)
-                        .onShow(dialog -> {
-                            DialogXUtil.startFlashingAnimation((GuideDialog) dialog, 1);
-                        })
-        );
-
-        builder.add(
-                MessageDialog.build()
-                        .setTitle(tutorialTitle + "——主页面")
-                        .setMessage("在主页面的右下角显示本应用的版本号，其中内测版和正式版的版本号可能不同。")
-                        .setCancelable(false)
-                        .setOkButton(android.R.string.ok)
-        );
-
-        builder.add(
-                MessageDialog.build()
-                        .setTitle(tutorialTitle + "——主页面")
-                        .setMessage("本页面的教程结束，欢迎使用无名杀。")
-                        .setCancelable(false)
-                        .setOkButton(android.R.string.ok)
-                        .onDismiss(dialog -> {
-                            editor.putBoolean("readTutorialInLaunchActivity", true).apply();
-                            checkAppUpdate();
-                        })
-        );
-        return builder;
+        return TutorialDirector.build(this, buildTutorial(), this::checkAppUpdate);
     }
 
     private void afterLoadHosts() {
@@ -497,7 +440,7 @@ public class LaunchActivity extends WebViewUpgradeAppCompatActivity implements V
 
     private void afterAgreedToPrivacyPolicy() {
         // waitDialog.doDismiss();
-        if (!getSharedPreferences("nonameyuri", MODE_PRIVATE).getBoolean("readTutorialInLaunchActivity", false)) {
+        if (!TutorialDirector.isCompleted(this, TutorialConstant.TUTORIAL_IN_LAUNCH_ACTIVITY)) {
             DialogListBuilder builder = createTutorial();
             builder.show();
         } else {
@@ -535,15 +478,63 @@ public class LaunchActivity extends WebViewUpgradeAppCompatActivity implements V
                 tip(intent.getStringExtra("download_error")).iconError().show();
             }
             else if (Settings.getAutoStart()) {
-                functionManager.checkToSwitch("开始");
+                functionManager.checkToSwitch(FunctionKey.GAME_SHELL);
             }
         }
         // 由启动视频页跳转到这，理论上有了intent.getAction是android.intent.action.MAIN
         else {
             if (Settings.getAutoStart()) {
-                functionManager.checkToSwitch("开始");
+                functionManager.checkToSwitch(FunctionKey.GAME_SHELL);
             }
         }
+
+        // 教程与更新检查都走完后，再静默检查一次 WebView 是否有新版。
+        // 只有确实存在可用新版时才提示，其余情况（已是最新 / 无匹配更新源 /
+        // 网络失败）一律不打扰用户。
+        checkWebViewUpdateSilently();
+    }
+
+    /**
+     * 静默检查 WebView 更新：仅在「在线源中有更高版本且本机可安装」时提示。
+     *
+     * <p>放在后台线程执行，不阻塞启动流程；失败或无更新时不显示任何内容。
+     */
+    private void checkWebViewUpdateSilently() {
+        final Context appCtx = getApplicationContext();
+        new Thread(() -> {
+            try {
+                WebViewCatalog catalog = WebViewCatalog.load(appCtx);
+                if (catalog == null) {
+                    // 网络失败：静默
+                    return;
+                }
+                final WebViewUpdateChecker.Result result = WebViewUpdateChecker.check(catalog);
+                if (!result.hasUpdate()) {
+                    // 已是最新 / 无匹配更新源 / 无可用安装包：都不提示
+                    return;
+                }
+                runOnUiThread(() -> showWebViewUpdateTip(result));
+            } catch (Throwable e) {
+                Log.w(TAG, "WebView 更新检查失败", e);
+            }
+        }, "webview-update-check").start();
+    }
+
+    /** 提示有新版 WebView，用户确认后直接开始下载 */
+    private void showWebViewUpdateTip(@NonNull WebViewUpdateChecker.Result result) {
+        if (isFinishing() || isDestroyed() || result.latest == null) {
+            return;
+        }
+        final WebViewPackageEntry target = result.latest;
+        MessageDialog.build()
+                .setTitle(R.string.webview_update_available_title)
+                .setMessage(getString(R.string.webview_update_available_message, target.version))
+                .setOkButton(R.string.webview_update_available_go, (dialog, view) -> {
+                    WebViewUpgradeUtils.downloadWithProgress(this, target);
+                    return false;
+                })
+                .setCancelButton(R.string.common_later)
+                .show();
     }
 
     /**
@@ -1024,7 +1015,7 @@ public class LaunchActivity extends WebViewUpgradeAppCompatActivity implements V
                 if (intent.hasExtra("download_path")) {
                     data = Uri.fromFile(new File(intent.getStringExtra("download_path")));
                 }
-                viewModel.navigateTo("导入", "导入");
+                viewModel.navigateTo(FunctionKey.IMPORT, PagerHelper.SUB_FRAGMENT_IMPORT_FILE);
                 decompressHelper.handleUri(data);
             });
         }, 100);
@@ -1033,34 +1024,40 @@ public class LaunchActivity extends WebViewUpgradeAppCompatActivity implements V
     private void importFileFromUri(Uri data) {
         new Handler().postDelayed(() -> {
             runOnUiThread(() -> {
-                viewModel.navigateTo("导入", "导入");
+                viewModel.navigateTo(FunctionKey.IMPORT, PagerHelper.SUB_FRAGMENT_IMPORT_FILE);
                 decompressHelper.handleUri(data);
             });
         }, 100);
     }
 
+    /**
+     * 主界面功能按钮的配置表。
+     *
+     * <p>原先从 res/raw/function_config.json 读取，但这只是 6 项固定配置，
+     * 却要走一遍 fastjson 解析（首次约 160ms，主要是类加载与反射开箱开销）。
+     * 改为编译期常量后省掉这笔开销，同时名称使用字符串资源，支持多语言。
+     */
+    private static final FunctionBean[] FUNCTIONS = {
+            new FunctionBean(R.string.function_name_start, "orange", FunctionKey.GAME_SHELL),
+            new FunctionBean(R.string.function_name_import, "yellow", FunctionKey.IMPORT),
+            new FunctionBean(R.string.function_name_version, "green", FunctionKey.VERSION),
+            new FunctionBean(R.string.function_name_server, "red", FunctionKey.SERVER),
+            new FunctionBean(R.string.function_name_theme, "purple", FunctionKey.THEME),
+            new FunctionBean(R.string.function_name_settings, "blue", FunctionKey.SETTINGS),
+    };
+
     private void initFunctions() {
-        InputStream stream = getResources().openRawResource(R.raw.function_config);
-        BufferedReader reader = new BufferedReader(new InputStreamReader(stream));
-        StringBuilder jsonStr = new StringBuilder();
-        String line;
-
-        try {
-            while ((line = reader.readLine()) != null) {
-                jsonStr.append(line);
-            }
-        } catch (IOException e) {
-            e.printStackTrace();
-        }
         LinearLayout linearLayout = findViewById(R.id.function_buttons);
-        List<FunctionBean> functions = JSON.parseArray(jsonStr.toString(), FunctionBean.class);
+        List<FunctionBean> functions = new ArrayList<>(Arrays.asList(FUNCTIONS));
 
+        int size = getResources().getDimensionPixelSize(R.dimen.n_button_size);
         functions.forEach(f -> {
             NButton button = new NButton(this);
-            button.setButtonText(f.getName());
+            button.setButtonTextRes(f.getNameRes());
             button.setCaptionColor(f.getColor());
+            // 稳定 key，供点击时查找对应模块
+            button.setTag(f.getPath());
             button.setOnClickListener(functionButtonListener);
-            int size = getResources().getDimensionPixelSize(R.dimen.n_button_size);
             linearLayout.addView(button, new LinearLayout.LayoutParams(size, size));
         });
 
@@ -1404,11 +1401,11 @@ public class LaunchActivity extends WebViewUpgradeAppCompatActivity implements V
                     .setMessage(R.string.common_dialog_prompt_enter_game)
                     .setCancelable(false)
                     .setOkButton(android.R.string.ok, (baseDialog, view) -> {
-                        functionManager.checkToSwitch("开始");
+                        functionManager.checkToSwitch(FunctionKey.GAME_SHELL);
                         return false;
                     })
                     .setCancelButton(android.R.string.cancel, (baseDialog, view) -> {
-                        viewModel.navigateTo("版本", "版本");
+                        viewModel.navigateTo(FunctionKey.VERSION, PagerHelper.SUB_FRAGMENT_VERSION);
                         return false;
                     })
                     .show();
@@ -1423,7 +1420,11 @@ public class LaunchActivity extends WebViewUpgradeAppCompatActivity implements V
 
             String dirName = "node";
             String nodeDir = activity.getApplicationContext().getFilesDir().getAbsolutePath() + "/" + dirName;
-            if (NodeUtil.wasAPKUpdated(activity.getApplicationContext())) {
+            // 暂时禁用：这段在 UI 线程同步复制 assets/node，APK 更新后首次启动会明显卡顿。
+            // 当前这套 node 启动方式已不使用（后续可能改为用 termux 运行 vite 项目），
+            // 因此先停用但保留代码，需要时把下面的开关打开即可。
+            final boolean ENABLE_ASSET_COPY = false;
+            if (ENABLE_ASSET_COPY && NodeUtil.wasAPKUpdated(activity.getApplicationContext())) {
                 File nodeDirReference = new File(nodeDir);
                 if (nodeDirReference.exists()) {
                     FileUtil.deleteFolderRecursively(new File(nodeDir));
@@ -1451,79 +1452,7 @@ public class LaunchActivity extends WebViewUpgradeAppCompatActivity implements V
         }
     }
 
-    private void loadHostsAndInitClient() {
-        // 检查缓存是否有效
-        MMKV mmkv = MMKV.defaultMMKV();
-        long lastUpdate = mmkv.decodeLong("hosts_last_update", 0);
-        String cachedHosts = mmkv.decodeString("hosts_cache", "");
-        // 如果缓存在一天内，则直接使用缓存
-        if (System.currentTimeMillis() - lastUpdate < 7 * 24 * 60 * 60 * 1000 && !cachedHosts.isEmpty()) {
-            try {
-                processHostsJson(cachedHosts);
-                afterLoadHosts();
-                return;
-            } catch (Exception e) {
-                e.printStackTrace();
-            }
-        }
-
-        OkHttpClient bootstrapClient = new OkHttpClient();
-        Request request = new Request.Builder()
-                .url("https://raw.hellogithub.com/hosts.json")
-                .build();
-
-        bootstrapClient.newCall(request).enqueue(new Callback() {
-            @Override
-            public void onFailure(@NonNull Call call, @NonNull IOException e) {
-                // 失败处理：使用本地缓存或默认 DNS
-                e.printStackTrace();
-                runOnUiThread(() -> {
-                    afterLoadHosts();
-                });
-                tip(R.string.network_error_load_hosts_failed);
-            }
-
-            @Override
-            public void onResponse(@NonNull Call call, @NonNull Response response) throws IOException {
-                if (response.isSuccessful()) {
-                    String HOSTS_JSON = response.body().string();
-                    Log.d("Hosts", HOSTS_JSON);
-
-                    // 保存到缓存
-                    MMKV mmkv = MMKV.defaultMMKV();
-                    mmkv.encode("hosts_cache", HOSTS_JSON);
-                    mmkv.encode("hosts_last_update", System.currentTimeMillis());
-
-                    processHostsJson(HOSTS_JSON);
-                }
-                else {
-                    tip(R.string.network_error_load_hosts_failed);
-                }
-                runOnUiThread(() -> {
-                    afterLoadHosts();
-                });
-            }
-        });
-    }
-
-    private void processHostsJson(String HOSTS_JSON) throws UnknownHostException {
-        JSONArray array = JSONArray.parseArray(HOSTS_JSON);
-        for (int i = 0; i < array.size(); i++) {
-            JSONArray pair = array.getJSONArray(i);
-            String ip = pair.getString(0);
-            String host = pair.getString(1);
-
-            InetAddress address = InetAddress.getByName(ip);
-            HostsDns.hostMap.computeIfAbsent(host, k -> new ArrayList<>()).add(address);
-        }
-    }
-
-    private void deleteDownloadCache() {
-        File downloadDir = new File(getCacheDir(), "download");
-        FileUtil.deleteFolderRecursively(downloadDir);
-    }
-
-    public static void clearDownloadNotification(Context context) {
+                public static void clearDownloadNotification(Context context) {
         NotificationManager nm = (NotificationManager) context.getSystemService(NOTIFICATION_SERVICE);
 
         // 清除所有可能的下载通知ID

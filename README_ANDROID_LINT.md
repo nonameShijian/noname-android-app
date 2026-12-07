@@ -6,17 +6,22 @@
 
 已配置以下功能：
 
-- **Java 环境**: 使用 JDK 17
+- **Java 环境**: JDK 17（`.vscode/settings.json` 中 `java.home` 指向
+  `C:\Program Files\Java\jdk-17`）
 - **Gradle 集成**: 自动导入 Gradle 项目
-- **源码路径**: 包含所有 Android 模块的源码路径
-- **依赖库**: 自动引用所有 libs 目录下的 jar 文件
+- **源码路径**: 包含主要 Android 模块的源码路径
+- **依赖库**: 自动引用 libs 目录下的 jar 文件
 - **实时 Lint 检查**: 通过 Java 扩展提供编辑时的代码分析
 - **自动构建**: 启用保存时自动编译和检查
 - **代码格式化**: 保存时自动整理 import 和格式化代码
 
+> **注意**：VS Code 里配置的 JDK 17 只影响编辑器内的语言服务。
+> 真正执行 Gradle 构建时使用的 JDK 由 `JAVA_HOME` 决定，本项目需要 **JDK 21**
+> （AGP 与 Kotlin 插件的要求），两者互不影响，不必强求一致。
+
 ### 2. Git 忽略配置 (`.gitignore`)
 
-已添加以下忽略规则：
+已包含以下忽略规则：
 
 ```
 .vscode/settings.json          # VS Code 工作区设置
@@ -94,7 +99,11 @@ code .
    - 按 `F1` → 输入 "Java: Clean Java Language Server Workspace"
    - 或重启 VS Code
 
-3. **确保 JDK 17 已安装**并配置在正确位置
+3. **编辑器用 JDK 17、构建用 JDK 21**：两者是分开的。
+   - 编辑器语言服务：`C:\Program Files\Java\jdk-17`
+   - Gradle 构建：需将 `JAVA_HOME` 设为 JDK 21（如 JetBrains Runtime）
+   
+   若构建报 Java 版本相关错误，先检查 `JAVA_HOME` 是否指向 21。
 
 4. **Android SDK 不是必须的**用于编辑时的代码检查，但构建和运行时需要
 

@@ -30,8 +30,12 @@ import com.kongzue.filedialog.FileDialog;
 import com.kongzue.filedialog.interfaces.FileSelectCallBack;
 import com.tencent.mmkv.MMKV;
 import com.widget.noname.Settings;
+import androidx.annotation.NonNull;
+
 import com.widget.noname.TutorialFragment;
 import com.widget.noname.common.util.FileConstant;
+import com.widget.noname.common.util.TutorialConstant;
+import com.widget.noname.tutorial.Tutorial;
 import com.widget.noname.util.DialogXUtil;
 import com.widget.noname.util.StorageHelper;
 import com.widget.noname.function.functionimport.event.DirectoryAddedEvent;
@@ -57,110 +61,21 @@ public class ManualDirectorySelectFragment extends TutorialFragment {
         return 1;
     };
 
-    protected DialogListBuilder createTutorial() {
-        Context context = this.getContext();
-        DialogListBuilder builder = DialogX.showDialogList();
-        String tutorialTitle = "教程";
-        SharedPreferences prefs = context.getSharedPreferences("nonameyuri", MODE_PRIVATE);
-        SharedPreferences.Editor editor = prefs.edit();
-
-        boolean isBetaVersion = isBetaVersion();
-        if (isBetaVersion) {
-            builder.add(
-                    MessageDialog.build()
-                            .setTitle(tutorialTitle + "——导入按钮——添加目录界面")
-                            .setMessage("检测到您是内测版，是否跳过本教程？")
-                            .setCancelable(false)
-                            .setOkButton(android.R.string.ok, (dialog, v) -> {
-                                builder.clear();
-                                editor.putBoolean("readTutorialInManualDirectorySelectFragment", true).apply();
-                                return false;
-                            })
-                            .setCancelButton(android.R.string.cancel)
-            );
-        }
-
-        builder.add(
-                MessageDialog.build()
-                        .setTitle(tutorialTitle + "——导入按钮——添加目录界面")
-                        .setMessage("添加目录界面中，您可以添加一个您系统中的一个可读目录，此目录下的文件将可以快速导入至游戏中您指定的某一游戏主体中。")
-                        .setCancelable(false)
-                        .setOkButton(android.R.string.ok)
-        );
-
-        builder.add(
-                GuideDialog.build()
-                        .baseView(tabNameEditText)
-                        .setStageLightType(GuideDialog.STAGE_LIGHT_TYPE.RECTANGLE)
-                        .setAlign(CustomDialog.ALIGN.TOP_CENTER)
-                        .onShow(dialog -> {
-                            DialogXUtil.startFlashingAnimation((GuideDialog) dialog, 2); // 闪烁2轮
-                        })
-        );
-
-        builder.add(
-                MessageDialog.build()
-                        .setTitle(tutorialTitle + "——导入按钮——添加目录界面")
-                        .setMessage("在这里输入便捷导入目录的名称，您可以输入任意不重复的名称。")
-                        .setCancelable(false)
-                        .setOkButton(android.R.string.ok)
-        );
-
-        builder.add(
-                GuideDialog.build()
-                        .baseView(selectDirectoryLayout)
-                        .setStageLightType(GuideDialog.STAGE_LIGHT_TYPE.RECTANGLE)
-                        .setAlign(CustomDialog.ALIGN.TOP_CENTER)
-                        .onShow(dialog -> {
-                            DialogXUtil.startFlashingAnimation((GuideDialog) dialog, 2); // 闪烁2轮
-                        })
-        );
-
-        builder.add(
-                MessageDialog.build()
-                        .setTitle(tutorialTitle + "——导入按钮——添加目录界面")
-                        .setMessage("这两个按钮是选择文件夹的不同方式。\n左边使用SAF框架选择文件夹，右边在低版本安卓使用存储权限来选择文件夹，高版本需要使用Shizuku授权来选择文件夹。\n存储访问框架 (SAF) 是在 Android 4.4（API 级别 19） 中引入的一种文件访问机制，旨在让用户方便地在不同的存储介质（如内部存储、外部 SD 卡、云存储）之间选择文件或目录。通过 SAF，用户可以使用统一的接口访问各种类型的存储位置，而无需直接依赖底层文件路径。\nShizuku 可以帮助普通应用借助一个由 app_process 启动的 Java 进程直接以 adb 或 root 特权使用系统 API。")
-                        .setCancelable(false)
-                        .setOkButton(android.R.string.ok)
-        );
-
-        builder.add(
-                GuideDialog.build()
-                        .baseView(saveButton)
-                        .setStageLightType(GuideDialog.STAGE_LIGHT_TYPE.RECTANGLE)
-                        .setAlign(CustomDialog.ALIGN.TOP_CENTER)
-                        .onShow(dialog -> {
-                            DialogXUtil.startFlashingAnimation((GuideDialog) dialog, 2); // 闪烁2轮
-                        })
-        );
-
-        builder.add(
-                MessageDialog.build()
-                        .setTitle(tutorialTitle + "——导入按钮——添加目录界面")
-                        .setMessage("填写完标签名称以及选择完文件夹后，点击保存，将在此页面新增一个标签页来显示您选择的文件夹，且可以通过长按删除。")
-                        .setCancelable(false)
-                        .setOkButton(android.R.string.ok)
-        );
-
-        builder.add(
-                MessageDialog.build()
-                        .setTitle(tutorialTitle + "——导入按钮——添加目录界面")
-                        .setMessage("本页面的教程结束，欢迎使用无名杀。")
-                        .setCancelable(false)
-                        .setOkButton(android.R.string.ok)
-                        .onDismiss(dialog -> {
-                            editor.putBoolean("readTutorialInManualDirectorySelectFragment", true).apply();
-                        })
-        );
-
-        return builder;
+    @NonNull
+    @Override
+    protected Tutorial buildTutorial() {
+        return Tutorial
+                .builder(TutorialConstant.TUTORIAL_IN_FUNCTION_IMPORT_MANUAL_DIRECTORY_SELECT_FRAGMENT,
+                        com.widget.noname.function.functionlibrary.R.string.tutorial_page_import_manual_dir)
+                .message(com.widget.noname.function.functionlibrary.R.string.tutorial_import_manual_dir_01)
+                .guide(tabNameEditText)
+                .message(com.widget.noname.function.functionlibrary.R.string.tutorial_import_manual_dir_02)
+                .guide(selectDirectoryLayout)
+                .message(com.widget.noname.function.functionlibrary.R.string.tutorial_import_manual_dir_03)
+                .guide(saveButton)
+                .message(com.widget.noname.function.functionlibrary.R.string.tutorial_import_manual_dir_04)
+                .build();
     }
-
-    protected boolean isTutorialCompleted() {
-        Context context = this.getContext();
-        SharedPreferences prefs = context.getSharedPreferences("nonameyuri", MODE_PRIVATE);
-        return prefs.getBoolean("readTutorialInManualDirectorySelectFragment", false);
-    };
 
     @Override
     public View onCreateView(LayoutInflater inflater, ViewGroup container, Bundle savedInstanceState) {

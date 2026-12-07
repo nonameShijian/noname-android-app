@@ -24,6 +24,7 @@ import com.alibaba.fastjson.JSON;
 import com.google.android.material.tabs.TabLayout;
 import com.google.android.material.tabs.TabLayoutMediator;
 import com.tencent.mmkv.MMKV;
+import com.widget.noname.function.FunctionKey;
 import com.widget.noname.Settings;
 import com.widget.noname.function.functionlibrary.bridge.BridgeHelper;
 import com.widget.noname.function.functionlibrary.bridge.OnJsBridgeCallback;
@@ -41,6 +42,7 @@ import com.widget.noname.eventbus.UpdateExtListEvent;
 import com.widget.noname.function.functionversion.R;
 import com.widget.noname.function.functionversion.subfragment.ExtManageFragment;
 import com.widget.noname.util.PagerHelper;
+import com.widget.noname.util.TabHelper;
 import com.widget.noname.function.functionversion.adapter.VersionControlViewPagerAdapter;
 import com.widget.noname.function.functionversion.subfragment.VersionControlFragment;
 
@@ -92,7 +94,13 @@ public class FunctionVersion extends BaseFunction implements OnJsBridgeCallback 
         viewPager2.setAdapter(adapter);
 
         TabLayout tabLayout = view.findViewById(R.id.tab_layout);
-        new TabLayoutMediator(tabLayout, viewPager2, (tab, position) -> tab.setText(fragments[position])).attach();
+        new TabLayoutMediator(tabLayout, viewPager2, (tab, position) -> {
+            tab.setText(getContext().getString(TAB_TITLES[position]));
+            // Material 的 Tab 默认 textAllCaps=true，英文会被强制显示为大写
+            TabHelper.disableAllCaps(tab);
+        }).attach();
+        // 首次回调时第一个 tab 的文字控件可能尚未就绪，attach 后整体再处理一次
+        TabHelper.disableAllCaps(tabLayout);
 
         TextView textView = view.findViewById(R.id.text_import_file);
         textView.setVisibility(View.GONE);
@@ -103,6 +111,9 @@ public class FunctionVersion extends BaseFunction implements OnJsBridgeCallback 
             public void onPageSelected(int position) {
                 super.onPageSelected(position);
                 update(position);
+                // 切换页面后 TabLayout 会重新布局 tab 文字控件，
+                // 之前设置的 allCaps=false 会丢失，这里重新关闭一次。
+                TabHelper.disableAllCaps(tabLayout);
             }
         });
 
@@ -117,12 +128,12 @@ public class FunctionVersion extends BaseFunction implements OnJsBridgeCallback 
                 String[] split = funNameAndTabName.split("-");
                 if (split.length == 2) {
                     String funName = split[0];
-                    if (!funName.equals("版本")) return;
+                    if (!funName.equals(FunctionKey.VERSION)) return;
                     String tabName = split[1];
-                    // 查找 tabName 在 fragments 数组中的位置
+                    // 按稳定 key 查找目标页位置（与显示语言无关）
                     int targetPosition = -1;
-                    for (int i = 0; i < fragments.length; i++) {
-                        if (fragments[i].equals(tabName)) {
+                    for (int i = 0; i < TAB_KEYS.length; i++) {
+                        if (TAB_KEYS[i].equals(tabName)) {
                             targetPosition = i;
                             break;
                         }
@@ -143,8 +154,18 @@ public class FunctionVersion extends BaseFunction implements OnJsBridgeCallback 
         });
     }
 
-    private final String[] fragments = new String[] {
-            "资源", "版本", "扩展"
+    /** tab 的稳定 key，与 PagerHelper 及 adapter 的添加顺序一一对应 */
+    private static final String[] TAB_KEYS = new String[]{
+            PagerHelper.SUB_FRAGMENT_ASSET,
+            PagerHelper.SUB_FRAGMENT_VERSION,
+            PagerHelper.SUB_FRAGMENT_EXT_MANAGE,
+    };
+
+    /** tab 的显示标题，使用字符串资源以跟随系统语言 */
+    private static final int[] TAB_TITLES = new int[]{
+            com.widget.noname.function.functionlibrary.R.string.tab_asset,
+            com.widget.noname.function.functionlibrary.R.string.tab_version,
+            com.widget.noname.function.functionlibrary.R.string.tab_ext_manage,
     };
 
     private ViewPager2 viewPager2 = null;
@@ -158,18 +179,19 @@ public class FunctionVersion extends BaseFunction implements OnJsBridgeCallback 
     private void update(int position) {
         // 当切换到扩展管理页面时，获取并设置回调
         if (position == adapter.getItemPosition(PagerHelper.SUB_FRAGMENT_EXT_MANAGE)) {
-            // 延迟 100ms 执行
-            new Handler(Looper.getMainLooper()).postDelayed(() -> {
-                Fragment fragment = adapter.getFragment(PagerHelper.SUB_FRAGMENT_EXT_MANAGE);
-                if (fragment instanceof ExtManageFragment) {
-                    extManageFragment = (ExtManageFragment) fragment;
-                    extManageFragment.setBridgeCallback(FunctionVersion.this);
-                    extManageFragment.updateExtensionList();
-                    if (null != bridgeHelper) {
-                        bridgeHelper.getExtensions();
+            // 不使用固定的 postDelayed：列表本身可以立刻刷新，
+            // 开关状态交给 WebView 回报（updateExtensionState），避免在 JS 尚未就绪时请求导致状态丢失
+            Fragment fragment = adapter.getFragment(PagerHelper.SUB_FRAGMENT_EXT_MANAGE);
+            if (fragment instanceof ExtManageFragment) {
+                extManageFragment = (ExtManageFragment) fragment;
+                extManageFragment.setBridgeCallback(FunctionVersion.this);
+                extManageFragment.updateExtensionList();
+                if (null != bridgeHelper) {
+                    if (!bridgeHelper.getExtensions()) {
+                        Log.w(TAG, "WebView JS 尚未就绪，扩展状态将在页面加载完成后自动同步");
                     }
                 }
-            }, 100);
+            }
         }
         // 当切换到版本管理页面时，刷新列表
         else if (position == adapter.getItemPosition(PagerHelper.SUB_FRAGMENT_VERSION)) {
@@ -240,7 +262,7 @@ public class FunctionVersion extends BaseFunction implements OnJsBridgeCallback 
     public void startGame() {
         if (!checkGamePath(true)) return;
         if (viewModel != null) {
-            viewModel.navigateTo("开始", "emptyTabName");
+            viewModel.navigateTo(FunctionKey.GAME_SHELL, "emptyTabName");
         } else {
             tip(com.widget.noname.function.functionlibrary.R.string.common_error_launch_game_failed).iconError().show();
         }

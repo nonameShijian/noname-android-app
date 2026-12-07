@@ -28,8 +28,12 @@ import com.kongzue.dialogx.interfaces.OnMenuButtonClickListener;
 import com.kongzue.dialogx.util.DialogListBuilder;
 import com.tencent.mmkv.MMKV;
 import com.widget.noname.Settings;
+import androidx.annotation.NonNull;
+
 import com.widget.noname.TutorialFragment;
 import com.widget.noname.common.util.FileConstant;
+import com.widget.noname.common.util.TutorialConstant;
+import com.widget.noname.tutorial.Tutorial;
 import com.widget.noname.function.functionimport.R;
 import com.widget.noname.util.DialogXUtil;
 import com.widget.noname.util.FileUtil;
@@ -64,109 +68,20 @@ public class MigrationFragment extends TutorialFragment {
         return 2;
     }
 
-    protected DialogListBuilder createTutorial() {
-        Context context = this.getContext();
-        DialogListBuilder builder = DialogX.showDialogList();
-        String tutorialTitle = "教程";
-        SharedPreferences prefs = context.getSharedPreferences("nonameyuri", MODE_PRIVATE);
-        SharedPreferences.Editor editor = prefs.edit();
-
-        boolean isBetaVersion = isBetaVersion();
-        if (isBetaVersion) {
-            builder.add(
-                    MessageDialog.build()
-                            .setTitle(tutorialTitle + "——导入按钮——迁移界面")
-                            .setMessage("检测到您是内测版，是否跳过本教程？")
-                            .setCancelable(false)
-                            .setOkButton(android.R.string.ok, (dialog, v) -> {
-                                builder.clear();
-                                editor.putBoolean("readTutorialInMigrationFragment", true).apply();
-                                return false;
-                            })
-                            .setCancelButton(android.R.string.cancel)
-            );
-        }
-
-        builder.add(
-                MessageDialog.build()
-                        .setTitle(tutorialTitle + "——导入按钮——迁移界面")
-                        .setMessage("迁移界面中，您可以从注入文件提供器的诗笺版无名杀或其衍生懒人包中将游戏文件和数据迁移至本应用中。(增强版本体没有注入，其衍生懒人包或许注入了)")
-                        .setCancelable(false)
-                        .setOkButton(android.R.string.ok)
-        );
-
-        builder.add(
-                GuideDialog.build()
-                        .baseView(tabNameEditText)
-                        .setStageLightType(GuideDialog.STAGE_LIGHT_TYPE.RECTANGLE)
-                        .setAlign(CustomDialog.ALIGN.TOP_CENTER)
-                        .onShow(dialog -> {
-                            DialogXUtil.startFlashingAnimation((GuideDialog) dialog, 2); // 闪烁2轮
-                        })
-        );
-
-        builder.add(
-                MessageDialog.build()
-                        .setTitle(tutorialTitle + "——导入按钮——迁移界面")
-                        .setMessage("在这里输入新的本体的名称，您可以输入任意不重复的名称。迁移功能将创建一个和其它游戏本体数据隔离的新目录。")
-                        .setCancelable(false)
-                        .setOkButton(android.R.string.ok)
-        );
-
-        builder.add(
-                GuideDialog.build()
-                        .baseView(selectOldAppDirectoryButton)
-                        .setStageLightType(GuideDialog.STAGE_LIGHT_TYPE.RECTANGLE)
-                        .setAlign(CustomDialog.ALIGN.TOP_CENTER)
-                        .onShow(dialog -> {
-                            DialogXUtil.startFlashingAnimation((GuideDialog) dialog, 2); // 闪烁2轮
-                        })
-        );
-
-        builder.add(
-                MessageDialog.build()
-                        .setTitle(tutorialTitle + "——导入按钮——迁移界面")
-                        .setMessage("点击此按钮，将使用SAF框架，进入后，点击左上角的三横，找到其它无名杀目录，点击进入后直接选择“使用此文件夹”即可完成选择。\n存储访问框架 (SAF) 是在 Android 4.4（API 级别 19） 中引入的一种文件访问机制，旨在让用户方便地在不同的存储介质（如内部存储、外部 SD 卡、云存储）之间选择文件或目录。通过 SAF，用户可以使用统一的接口访问各种类型的存储位置，而无需直接依赖底层文件路径。")
-                        .setCancelable(false)
-                        .setOkButton(android.R.string.ok)
-        );
-
-        builder.add(
-                GuideDialog.build()
-                        .baseView(startMigrationButton)
-                        .setStageLightType(GuideDialog.STAGE_LIGHT_TYPE.RECTANGLE)
-                        .setAlign(CustomDialog.ALIGN.TOP_CENTER)
-                        .onShow(dialog -> {
-                            DialogXUtil.startFlashingAnimation((GuideDialog) dialog, 2); // 闪烁2轮
-                        })
-        );
-
-        builder.add(
-                MessageDialog.build()
-                        .setTitle(tutorialTitle + "——导入按钮——迁移界面")
-                        .setMessage("填写完本体名称以及选择完文件夹后，点击开始迁移。等待迁移前后的提示，按操作完成即可。")
-                        .setCancelable(false)
-                        .setOkButton(android.R.string.ok)
-        );
-
-        builder.add(
-                MessageDialog.build()
-                        .setTitle(tutorialTitle + "——导入按钮——迁移界面")
-                        .setMessage("本页面的教程结束，欢迎使用无名杀。")
-                        .setCancelable(false)
-                        .setOkButton(android.R.string.ok)
-                        .onDismiss(dialog -> {
-                            editor.putBoolean("readTutorialInMigrationFragment", true).apply();
-                        })
-        );
-
-        return builder;
-    }
-
-    protected boolean isTutorialCompleted() {
-        Context context = this.getContext();
-        SharedPreferences prefs = context.getSharedPreferences("nonameyuri", MODE_PRIVATE);
-        return prefs.getBoolean("readTutorialInMigrationFragment", false);
+    @NonNull
+    @Override
+    protected Tutorial buildTutorial() {
+        return Tutorial
+                .builder(TutorialConstant.TUTORIAL_IN_FUNCTION_IMPORT_MIGRATION_FRAGMENT,
+                        com.widget.noname.function.functionlibrary.R.string.tutorial_page_import_migration)
+                .message(com.widget.noname.function.functionlibrary.R.string.tutorial_import_migration_01)
+                .guide(tabNameEditText)
+                .message(com.widget.noname.function.functionlibrary.R.string.tutorial_import_migration_02)
+                .guide(selectOldAppDirectoryButton)
+                .message(com.widget.noname.function.functionlibrary.R.string.tutorial_import_migration_03)
+                .guide(startMigrationButton)
+                .message(com.widget.noname.function.functionlibrary.R.string.tutorial_import_migration_04)
+                .build();
     }
 
     @Override

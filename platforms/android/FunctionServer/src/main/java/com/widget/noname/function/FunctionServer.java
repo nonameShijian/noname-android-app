@@ -45,6 +45,9 @@ import com.widget.noname.eventbus.MsgToActivity;
 import com.widget.noname.common.function.BaseFunction;
 import com.widget.noname.common.manager.ThreadManager;
 import com.widget.noname.common.util.FileConstant;
+import com.widget.noname.common.util.TutorialConstant;
+import com.widget.noname.tutorial.Tutorial;
+import com.widget.noname.tutorial.TutorialDirector;
 import com.widget.noname.function.functionlibrary.adapter.MessageRecyclerAdapter;
 import com.widget.noname.function.functionserver.NonameWebSocketServer;
 import com.widget.noname.function.functionserver.R;
@@ -79,94 +82,23 @@ public class FunctionServer extends BaseFunction implements View.OnClickListener
     private int serverStatus = NonameWebSocketServer.SERVER_TYPE_STOP;
 
     protected DialogListBuilder createTutorial() {
-        Context context = this.getContext();
-        DialogListBuilder builder = DialogX.showDialogList();
-        String tutorialTitle = "教程";
-        SharedPreferences prefs = context.getSharedPreferences("nonameyuri", MODE_PRIVATE);
-        SharedPreferences.Editor editor = prefs.edit();
+        return TutorialDirector.build(getContext(), buildTutorial(), null);
+    }
 
-        boolean isBetaVersion = isBetaVersion();
-        if (isBetaVersion) {
-            builder.add(
-                    MessageDialog.build()
-                            .setTitle(tutorialTitle + "——联机按钮")
-                            .setMessage("检测到您是内测版，是否跳过本教程？")
-                            .setCancelable(false)
-                            .setOkButton(android.R.string.ok, (dialog, v) -> {
-                                builder.clear();
-                                editor.putBoolean("readTutorialInFunctionServer", true).apply();
-                                return false;
-                            })
-                            .setCancelButton(android.R.string.cancel)
-            );
-        }
-
-        builder.add(
-                GuideDialog.build()
-                        .baseView(startButton)
-                        .setStageLightType(GuideDialog.STAGE_LIGHT_TYPE.RECTANGLE)
-                        .setAlign(CustomDialog.ALIGN.TOP_CENTER)
-                        .onShow(dialog -> {
-                            DialogXUtil.startFlashingAnimation((GuideDialog) dialog, 2, startButton); // 闪烁2轮
-                        })
-        );
-
-        builder.add(
-                MessageDialog.build()
-                        .setTitle(tutorialTitle + "——联机按钮")
-                        .setMessage("联机界面中，您可以点击启动按钮创建一个默认8080端口的专属于libnoname/noname或其衍生项目的局域网联机服务器。")
-                        .setCancelable(false)
-                        .setOkButton(android.R.string.ok)
-                        .onShow(dialog -> {
+    private Tutorial buildTutorial() {
+        return Tutorial
+                .builder(TutorialConstant.TUTORIAL_IN_FUNCTION_SERVER,
+                        com.widget.noname.function.functionlibrary.R.string.tutorial_page_server)
+                .guideClickable(startButton, 2)
+                .message(com.widget.noname.function.functionlibrary.R.string.tutorial_server_01,
+                        () -> {
                             if (!isServerStarted()) {
                                 startLocalServer();
                             }
                         })
-        );
-
-        builder.add(
-                GuideDialog.build()
-                        .baseView(startButton)
-                        .setStageLightType(GuideDialog.STAGE_LIGHT_TYPE.RECTANGLE)
-                        .setAlign(CustomDialog.ALIGN.TOP_CENTER)
-                        .onShow(dialog -> {
-                            DialogXUtil.startFlashingAnimation((GuideDialog) dialog, 2, startButton); // 闪烁2轮
-                        })
-        );
-
-        builder.add(
-                MessageDialog.build()
-                        .setTitle(tutorialTitle + "——联机按钮")
-                        .setMessage("联机服务器启动后，启动按钮会转变为停止按钮，点击后终止联机服务器的运行。")
-                        .setCancelable(false)
-                        .setOkButton(android.R.string.ok)
-                        .onShow(dialog -> {
-                            if (isServerStarted()) {
-                                stopLocalServer();
-                            }
-                        })
-        );
-
-        builder.add(
-                MessageDialog.build()
-                        .setTitle(tutorialTitle + "——联机按钮")
-                        .setMessage("本界面中显示的ip均可以点击后复制或者设为游戏内的联机地址并直接打开游戏。\n但本界面不会显示服务器正在运行的交互信息，比如谁进入了房间，谁出了什么牌等信息。")
-                        .setCancelable(false)
-                        .setOkButton(android.R.string.ok)
-        );
-
-        builder.add(
-                MessageDialog.build()
-                        .setTitle(tutorialTitle + "——联机按钮")
-                        .setMessage("本页面的教程结束，欢迎使用无名杀。")
-                        .setCancelable(false)
-                        .setOkButton(android.R.string.ok)
-                        .onDismiss(dialog -> {
-                            editor.putBoolean("readTutorialInFunctionServer", true).apply();
-                        })
-        );
-
-        return builder;
+                .guideClickable(startButton, 2)
+                .message(com.widget.noname.function.functionlibrary.R.string.tutorial_server_03)
+                .build();
     }
 
     protected void postDelayed(View view, Runnable action) {
@@ -174,9 +106,8 @@ public class FunctionServer extends BaseFunction implements View.OnClickListener
     }
 
     protected boolean isTutorialCompleted() {
-        Context context = this.getContext();
-        SharedPreferences prefs = context.getSharedPreferences("nonameyuri", MODE_PRIVATE);
-        return prefs.getBoolean("readTutorialInFunctionServer", false);
+        Context context = getContext();
+        return context != null && TutorialDirector.isCompleted(context, TutorialConstant.TUTORIAL_IN_FUNCTION_SERVER);
     }
 
     public FunctionServer(@NonNull Context context) {

@@ -40,6 +40,8 @@ import com.widget.noname.TutorialFragment;
 import com.widget.noname.function.functionversion.R;
 import com.widget.noname.function.functionversion.adapter.VersionListRecyclerAdapter;
 import com.widget.noname.common.util.FileConstant;
+import com.widget.noname.common.util.TutorialConstant;
+import com.widget.noname.tutorial.Tutorial;
 import com.widget.noname.function.functionlibrary.data.VersionData;
 import com.widget.noname.eventbus.MsgVersionControl;
 import com.widget.noname.function.functionlibrary.listener.VersionControlItemListener;
@@ -69,76 +71,21 @@ public class VersionControlFragment extends TutorialFragment implements View.OnC
     private RecyclerView versionListView = null;
     private VersionListRecyclerAdapter adapter = null;
     private TextView loadingText = null;
+    private TextView emptyView = null;
 
     protected int getFragmentPosition() {
         return 1;
     }
 
-    protected DialogListBuilder createTutorial() {
-        Context context = this.getContext();
-        DialogListBuilder builder = DialogX.showDialogList();
-        String tutorialTitle = "教程";
-        SharedPreferences prefs = context.getSharedPreferences("nonameyuri", MODE_PRIVATE);
-        SharedPreferences.Editor editor = prefs.edit();
-
-        boolean isBetaVersion = isBetaVersion();
-        if (isBetaVersion) {
-            builder.add(
-                    MessageDialog.build()
-                            .setTitle(tutorialTitle + "——版本按钮——版本界面")
-                            .setMessage("检测到您是内测版，是否跳过本教程？")
-                            .setCancelable(false)
-                            .setOkButton(android.R.string.ok, (dialog, v) -> {
-                                builder.clear();
-                                editor.putBoolean("readTutorialInVersionControlFragment", true).apply();
-                                return false;
-                            })
-                            .setCancelButton(android.R.string.cancel)
-            );
-        }
-
-        builder.add(
-                MessageDialog.build()
-                        .setTitle(tutorialTitle + "——版本按钮——版本界面")
-                        .setMessage("资源界面中，您可以查看当前所有游戏主体的资源路径信息，并且可以进行设为主体和删除操作。")
-                        .setCancelable(false)
-                        .setOkButton(android.R.string.ok)
-        );
-
-        builder.add(
-                MessageDialog.build()
-                        .setTitle(tutorialTitle + "——版本按钮——版本界面")
-                        .setMessage("由于WebView的数据与游戏主体目录有名称上的绑定，所以暂时不支持已有的游戏主体进行重命名操作。")
-                        .setCancelable(false)
-                        .setOkButton(android.R.string.ok)
-        );
-
-        builder.add(
-                MessageDialog.build()
-                        .setTitle(tutorialTitle + "——版本按钮——版本界面")
-                        .setMessage("在低版本安卓中，支持读取Documents/noname下的文件夹作为游戏主体。\n您还可以通过外部文件管理器复制或移动文件夹到本应用的files文件夹下作为一个独立的游戏主体。\n如果要删除一个游戏主体，请确认是否有需要备份保留的内容，删除操作不能撤销。")
-                        .setCancelable(false)
-                        .setOkButton(android.R.string.ok)
-        );
-
-        builder.add(
-                MessageDialog.build()
-                        .setTitle(tutorialTitle + "——版本按钮——版本界面")
-                        .setMessage("本页面的教程结束，欢迎使用无名杀。")
-                        .setCancelable(false)
-                        .setOkButton(android.R.string.ok)
-                        .onDismiss(dialog -> {
-                            editor.putBoolean("readTutorialInVersionControlFragment", true).apply();
-                        })
-        );
-
-        return builder;
-    }
-
-    protected boolean isTutorialCompleted() {
-        Context context = this.getContext();
-        SharedPreferences prefs = context.getSharedPreferences("nonameyuri", MODE_PRIVATE);
-        return prefs.getBoolean("readTutorialInVersionControlFragment", false);
+    @NonNull
+    @Override
+    protected Tutorial buildTutorial() {
+        return Tutorial
+                .builder(TutorialConstant.TUTORIAL_IN_FUNCTION_VERSION_VERSION_CONTROL_FRAGMENT,
+                        com.widget.noname.function.functionlibrary.R.string.tutorial_page_version_control)
+                .message(com.widget.noname.function.functionlibrary.R.string.tutorial_version_control_01)
+                .message(com.widget.noname.function.functionlibrary.R.string.tutorial_version_control_02)
+                .build();
     }
 
     @Nullable
@@ -156,6 +103,8 @@ public class VersionControlFragment extends TutorialFragment implements View.OnC
         startButton.setOnClickListener(this);
 
         loadingText = view.findViewById(R.id.loading_text);
+        emptyView = view.findViewById(R.id.empty_view);
+        emptyView.setTypeface(MyApplication.getTypeface());
         loadingText.setTypeface(MyApplication.getTypeface());
 
         versionListView = view.findViewById(R.id.version_list_recycler);
@@ -209,6 +158,10 @@ public class VersionControlFragment extends TutorialFragment implements View.OnC
             versionListView.post(() -> {
                 adapter.replaceList(verList);
                 loadingText.setVisibility(View.GONE);
+                // 没有找到任何游戏主体时给出提示，避免页面一片空白
+                if (emptyView != null) {
+                    emptyView.setVisibility(verList.isEmpty() ? View.VISIBLE : View.GONE);
+                }
             });
         });
     }

@@ -39,6 +39,14 @@ public class ExtensionListAdapter extends RecyclerView.Adapter<ExtensionListAdap
         TextView nameText, authorText, versionText;
         SwitchCompat enableSwitch;
         ExtensionInfo extension;
+        /**
+         * 绑定数据期间屏蔽回调。{@link SwitchCompat#setChecked(boolean)} 会同步触发
+         * OnCheckedChangeListener，而 RecyclerView 复用 ViewHolder 时
+         * {@link #extension} 可能还指向「上一个」扩展，
+         * 于是单纯的界面刷新会被当成用户操作，把「关闭」写回数据库。
+         */
+        boolean binding = false;
+
         public ExtensionViewHolder(View itemView, ExtensionListAdapter adapter) {
             super(itemView);
             nameText = itemView.findViewById(R.id.extension_name);
@@ -47,7 +55,9 @@ public class ExtensionListAdapter extends RecyclerView.Adapter<ExtensionListAdap
             enableSwitch = itemView.findViewById(R.id.extension_switch);
 
             enableSwitch.setOnCheckedChangeListener((buttonView, isChecked) -> {
+                if (binding) return;
                 if (extension == null) return;
+                // 用户操作时状态一定是已知的
                 if (actionListener != null) {
                     actionListener.onToggleEnable(extension, isChecked);
                 }
@@ -77,7 +87,15 @@ public class ExtensionListAdapter extends RecyclerView.Adapter<ExtensionListAdap
         holder.nameText.setText(extension.getName());
         holder.authorText.setText(extension.getAuthor());
         holder.versionText.setText(extension.getVersion());
-        holder.enableSwitch.setChecked(extension.isEnabled());
+
+        // 状态未同步前不要动开关，避免把「未知」显示成「关闭」
+        holder.binding = true;
+        try {
+            holder.enableSwitch.setChecked(extension.isEnabled());
+            holder.enableSwitch.setEnabled(extension.isStateKnown());
+        } finally {
+            holder.binding = false;
+        }
     }
 
     @Override

@@ -32,6 +32,8 @@ import androidx.recyclerview.widget.LinearLayoutManager;
 
 import com.kongzue.dialogx.dialogs.MessageDialog;
 import com.permissionx.guolindev.PermissionX;
+import com.widget.noname.util.PagerHelper;
+import com.widget.noname.function.FunctionKey;
 import com.widget.noname.File;
 import com.tencent.mmkv.MMKV;
 import com.widget.noname.MyApplication;
@@ -567,7 +569,7 @@ public class ImportFragment extends Fragment implements View.OnClickListener, Im
         String text = getString(com.widget.noname.function.functionlibrary.R.string.import_action_start_file, data.getFileName());
         // 导入文件逻辑
         tip(text).show();
-        viewModel.navigateTo("导入", "导入");
+        viewModel.navigateTo(FunctionKey.IMPORT, PagerHelper.SUB_FRAGMENT_IMPORT_FILE);
         viewModel.postLogEvent(text);
 
         Uri uri = data.toUri();

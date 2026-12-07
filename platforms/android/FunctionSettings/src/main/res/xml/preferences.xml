@@ -119,6 +119,12 @@
             app:summary="@string/pref_summary_webview_implementation">
         </Preference>
 
+        <Preference
+            app:key="webview_check_update"
+            app:title="@string/webview_check_update"
+            app:summary="@string/webview_check_update_summary">
+        </Preference>
+
     </PreferenceCategory>
 
     <PreferenceCategory

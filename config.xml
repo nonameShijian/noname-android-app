@@ -1,5 +1,5 @@
 <?xml version='1.0' encoding='utf-8'?>
-<widget id="com.widget.noname" version="1.0.0" xmlns="http://www.w3.org/ns/widgets" xmlns:cdv="http://cordova.apache.org/ns/1.0">
+<widget id="com.widget.noname" version="1.3.0" xmlns="http://www.w3.org/ns/widgets" xmlns:cdv="http://cordova.apache.org/ns/1.0">
     <name>无名杀</name>
     <description>Sample Apache Cordova App</description>
     <author email="dev@cordova.apache.org" href="https://cordova.apache.org">
@@ -48,7 +48,7 @@
     </config-file>
     <hook src="hooks/after_platform_add/copy_files.js" type="after_platform_add" />
     <preference name="loglevel" value="DEBUG" />
-    <preference name="android-versionCode" value="10000" />
+    <preference name="android-versionCode" value="103000" />
     <preference name="AndroidWindowSplashScreenAnimatedIcon" value="res/mipmap-xxxhdpi/icon.png" />
     <preference name="AutoHideSplashScreen" value="true" />
     <preference name="FadeSplashScreen" value="true" />

@@ -19,6 +19,7 @@ import androidx.appcompat.app.AppCompatActivity;
 import com.alibaba.fastjson.JSONObject;
 import com.permissionx.guolindev.PermissionX;
 import com.widget.noname.function.functionlibrary.R;
+import com.widget.noname.startup.StartupTasks;
 import com.widget.noname.util.FileUtil;
 
 import java.io.File;
@@ -34,6 +35,10 @@ public class SplashScreenActivity extends AppCompatActivity {
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
+
+        // 启动页存在时，把耗时的后台初始化提前到这里并行执行，
+        // 视频播放期间即可完成，LaunchActivity 无需再等。
+        StartupTasks.preload(this);
 
         if (Settings.getSplashScreen()) {
             // 启用全屏模式

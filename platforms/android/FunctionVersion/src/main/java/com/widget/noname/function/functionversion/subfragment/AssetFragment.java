@@ -45,6 +45,8 @@ import com.widget.noname.Settings;
 import com.widget.noname.TutorialFragment;
 import com.widget.noname.common.manager.WebViewManager;
 import com.widget.noname.common.util.FileConstant;
+import com.widget.noname.common.util.TutorialConstant;
+import com.widget.noname.tutorial.Tutorial;
 import com.widget.noname.eventbus.UriReceivedEvent;
 import com.widget.noname.function.functionlibrary.data.UpdateInfo;
 
@@ -139,99 +141,18 @@ public class AssetFragment extends TutorialFragment implements RadioGroup.OnChec
         return 0;
     }
 
-    protected DialogListBuilder createTutorial() {
-        Context context = this.getContext();
-        DialogListBuilder builder = DialogX.showDialogList();
-        String tutorialTitle = "教程";
-        SharedPreferences prefs = context.getSharedPreferences("nonameyuri", MODE_PRIVATE);
-        SharedPreferences.Editor editor = prefs.edit();
-
-        boolean isBetaVersion = isBetaVersion();
-        if (isBetaVersion) {
-            builder.add(
-                    MessageDialog.build()
-                            .setTitle(tutorialTitle + "——版本按钮——资源界面")
-                            .setMessage("检测到您是内测版，是否跳过本教程？")
-                            .setCancelable(false)
-                            .setOkButton(android.R.string.ok, (dialog, v) -> {
-                                builder.clear();
-                                editor.putBoolean("readTutorialInAssetFragment", true).apply();
-                                return false;
-                            })
-                            .setCancelButton(android.R.string.cancel)
-            );
-        }
-
-        builder.add(
-                MessageDialog.build()
-                        .setTitle(tutorialTitle + "——版本按钮——资源界面")
-                        .setMessage("资源界面中，您可以查看当前游戏主体的资源路径，版本，大小信息。也可以进行版本更新。")
-                        .setCancelable(false)
-                        .setOkButton(android.R.string.ok)
-        );
-
-        builder.add(
-                GuideDialog.build()
-                        .baseView(getView().findViewById(R.id.button_click_ask_update))
-                        .setStageLightType(GuideDialog.STAGE_LIGHT_TYPE.RECTANGLE)
-                        .setAlign(CustomDialog.ALIGN.TOP_CENTER)
-                        .onShow(dialog -> {
-                            DialogXUtil.startFlashingAnimation((GuideDialog) dialog, 2); // 闪烁2轮
-                        })
-        );
-
-        builder.add(
-                MessageDialog.build()
-                        .setTitle(tutorialTitle + "——版本按钮——资源界面")
-                        .setMessage("版本更新功能会自动从网络请求更新内容，手动点击后会进行更新提示和下载导入等操作。\n更新将会从api.github.com获取版本信息，这个网站有未登录每小时60次的限制。")
-                        .setCancelable(false)
-                        .setOkButton(android.R.string.ok)
-        );
-
-        builder.add(
-                MessageDialog.build()
-                        .setTitle(tutorialTitle + "——版本按钮——资源界面")
-                        .setMessage("从github下载文件较慢，可自行去设置页面手动设置github下载加速地址，此方面信息需要自行寻找下载加速地址转换连接取前缀并在设置页面中进行配置，因为如果提供固定的更新源很有可能会以薅羊毛为由被封禁。\n下载完成后，会提示导入压缩包，此操作与导入本地压缩包的步骤一致。")
-                        .setCancelable(false)
-                        .setOkButton(android.R.string.ok)
-        );
-
-        builder.add(
-                GuideDialog.build()
-                        .baseView(getView().findViewById(R.id.button_config_update_source))
-                        .setStageLightType(GuideDialog.STAGE_LIGHT_TYPE.RECTANGLE)
-                        .setAlign(CustomDialog.ALIGN.TOP_CENTER)
-                        .onShow(dialog -> {
-                            DialogXUtil.startFlashingAnimation((GuideDialog) dialog, 2); // 闪烁2轮
-                        })
-        );
-
-        builder.add(
-                MessageDialog.build()
-                        .setTitle(tutorialTitle + "——版本按钮——资源界面")
-                        .setMessage("点击此处可以配置更新源。")
-                        .setCancelable(false)
-                        .setOkButton(android.R.string.ok)
-        );
-
-        builder.add(
-                MessageDialog.build()
-                        .setTitle(tutorialTitle + "——版本按钮——资源界面")
-                        .setMessage("本页面的教程结束，欢迎使用无名杀。")
-                        .setCancelable(false)
-                        .setOkButton(android.R.string.ok)
-                        .onDismiss(dialog -> {
-                            editor.putBoolean("readTutorialInAssetFragment", true).apply();
-                        })
-        );
-
-        return builder;
-    }
-
-    protected boolean isTutorialCompleted() {
-        Context context = this.getContext();
-        SharedPreferences prefs = context.getSharedPreferences("nonameyuri", MODE_PRIVATE);
-        return prefs.getBoolean("readTutorialInAssetFragment", false);
+    @NonNull
+    @Override
+    protected Tutorial buildTutorial() {
+        return Tutorial
+                .builder(TutorialConstant.TUTORIAL_IN_FUNCTION_VERSION_ASSET_FRAGMENT,
+                        com.widget.noname.function.functionlibrary.R.string.tutorial_page_version_asset)
+                .message(com.widget.noname.function.functionlibrary.R.string.tutorial_version_asset_01)
+                .guide(getView().findViewById(R.id.button_click_ask_update))
+                .message(com.widget.noname.function.functionlibrary.R.string.tutorial_version_asset_02)
+                .guide(getView().findViewById(R.id.button_config_update_source))
+                .message(com.widget.noname.function.functionlibrary.R.string.tutorial_version_asset_04)
+                .build();
     }
 
     @Override

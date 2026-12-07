@@ -6,6 +6,21 @@
 
 程序开源代码：[https://github.com/nonameShijian/noname-android-app](https://github.com/nonameShijian/noname-android-app)，有任何程序上的问题可以到github上提 [issues](https://github.com/nonameShijian/noname-android-app/issues) 给我反馈。
 
+## 第三方组件与许可
+
+本项目使用的第三方组件、版本与对应许可证，详见
+[THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md)。
+
+其中包括随 APK 一起分发的 Android 依赖（OkHttp、Glide、MMKV、DialogX、
+Shizuku API、7-Zip-JBinding 等）、native 层的 OpenSSL，以及仅用于构建流程、
+不随包分发的 npm 依赖。各组件版权归其原作者所有。
+
+本项目对这些组件均以二进制依赖的方式使用（Maven / AAR 等），未引入或修改其
+源码。因此本项目自身的代码不因这些组件而受其许可证约束。
+
+若你打算复用或再分发本项目的代码，请一并阅读该文件，确认使用方式符合
+各组件的许可证要求。
+
 ## 功能说明
 
 #### 共存
@@ -21,8 +36,6 @@
 - **通过本应用更新游戏主体资源，使用Github加速避免网络不通畅的情况。(但下载需要手动配置加速地址)**
 - **不允许内置完整资源（即不允许被制作为懒人包）**
 - **多版本切换，数据互不干扰**
-
-[package.json](package.json)
 
 #### 联机服务器
 
@@ -54,6 +67,29 @@
 4. ic_launcher_jiaozhu
 
 ## 更新日志
+
+#### 版本1.3.0
+
+2026年12月7日
+
+1. **移除 APK 内置的 WebView 内核与 DevTools 前端，改为按需下载，安装包体积由约 285MB 减至约 56MB**
+   - WebView 内核不再随包内置，默认使用系统 WebView；需要其他内核时由用户在
+     WebView 选择界面主动下载
+   - DevTools 前端在打开调试功能时才下载
+   - 已下载到本地目录的资源会保留，不受影响
+2. 设置页新增「检测外部 WebView 更新」
+3. WebView 选择界面改版：分为「系统 WebView」与「下载 WebView」两组，统一单选，
+   未安装的包不再显示
+4. 教程结束后自动静默检测 WebView 更新，有新版时弹窗询问，由用户决定是否下载
+   （下载是可选的，取消即跳过）；检查结果缓存 7 天，不会每次启动都请求网络
+5. 修复 hook 后本地读取的 WebView 版本号失真的问题
+6. 调试悬浮窗改为按窗口切换输入焦点，可同时操作 DevTools 与游戏窗口
+7. 优化教程的实现方式，进度记录更可靠。
+   **由于记录方式变更，升级后需要重看一次教程**，之后不会再重复出现
+8. 启动速度优化
+9. 增强 APK 完整性校验
+
+> 注：1.2.0 中「内置 119 版本 WebView 内核」已在本版本移除。
 
 #### 版本1.2.0
 
@@ -148,8 +184,28 @@
 
 2026年4月赞助截图: [docs/sponsors/2026-04.jpg](docs/sponsors/2026-04.jpg)
 
+### 五月
+
+2026年5月赞助截图: [docs/sponsors/2026-05.jpg](docs/sponsors/2026-05.jpg)
+
+### 六月
+
+2026年6月赞助截图: [docs/sponsors/2026-06.jpg](docs/sponsors/2026-06.jpg)
+
+### 七月
+
+2026年7月赞助截图: [docs/sponsors/2026-07.jpg](docs/sponsors/2026-07.jpg)
+
+### 八月
+
+2026年8月赞助截图: [docs/sponsors/2026-08.jpg](docs/sponsors/2026-08.jpg)
+
+### 九月
+
+2026年9月赞助截图: [docs/sponsors/2026-09.jpg](docs/sponsors/2026-09.jpg)
+
 </details>
 
 ---
 
-> 💡 每月赞助截图已放在 [`/docs/sponsors/`](/docs/sponsors) 目录下
+> 💡 每月赞助截图已放在 [`docs/sponsors/`](docs/sponsors) 目录下

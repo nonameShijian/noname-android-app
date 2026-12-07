@@ -70,3 +70,8 @@ Thumbs.db
 # ==================== 日志和临时文件 ====================
 **/*.log
 **/android-lint.log
+# ==================== 按需下载的大文件 ====================
+# DevTools 前端改为按需下载后不再入库（约 111MB / 4810 个文件）。
+# WebView 内核同样按需下载。
+platforms/android/app/src/main/assets/devtools-frontend/
+platforms/android/*/src/main/assets/webview/*.apk

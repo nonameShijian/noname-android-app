@@ -1,0 +1,75 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+    新手教程文案（中文）。
+    由脚本从重构前的硬编码文案导出，保证与旧版本逐字一致。
+    修改文案时请同步更新 values-en/tutorials.xml。
+-->
+<resources>
+
+    <!-- 公共 -->
+    <string name="tutorial_title">教程</string>
+    <string name="tutorial_title_separator">——</string>
+    <string name="tutorial_beta_skip_confirm">检测到您是内测版，是否跳过本教程？</string>
+    <string name="tutorial_finished">教程结束，欢迎使用无名杀</string>
+
+    <!-- 各页面标题后缀（拼接在「教程——」之后） -->
+    <string name="tutorial_page_main">主页面</string>
+    <string name="tutorial_page_start">开始按钮</string>
+    <string name="tutorial_page_server">联机按钮</string>
+    <string name="tutorial_page_import_file">导入按钮——导入界面</string>
+    <string name="tutorial_page_import_manual_dir">导入按钮——添加目录界面</string>
+    <string name="tutorial_page_import_migration">导入按钮——迁移界面</string>
+    <string name="tutorial_page_version_asset">版本按钮——资源界面</string>
+    <string name="tutorial_page_version_control">版本按钮——版本界面</string>
+    <string name="tutorial_page_version_ext_manage">版本按钮——扩展界面</string>
+    <string name="tutorial_page_theme_switch">主题按钮——主题管理</string>
+
+    <!-- ===== 主页面 ===== -->
+    <string name="tutorial_launch_01"># 欢迎使用「无名杀」App\n## 关于我们\n本App是一个专为HTML5项目打造的增强型浏览器。我们以完全免费、开源、无广告的方式，为您提供流畅的Web应用运行体验。App的核心功能源于小有名气的开源卡牌游戏框架——**「无名杀」**。\n\n## 项目声明与安全提示\n“无名杀”是由社区主导开发的开源项目，其所有官方资源均免费。请您警惕：\n\n- **收费或变相收费**的版本\n\n- **内含广告（包括色情、赌博等不良信息）** 的版本\n\n- **对源码进行加密混淆的**版本\n\n此类版本可能违反开源协议，并存在安全隐患。如需获取正版资源，请访问下方官方渠道。\n\n## 本App的独特之处\n除了完美运行“无名杀”，我们对其进行了深度解耦。这意味着您可以**轻松导入其他HTML5项目的压缩包**，将其转换为独立的本地应用。本App是一个**通用的、功能增强的WebView容器**。\n\n## 想了解更多？\n\n本App开源项目主页：[GitHub](https://github.com/nonameShijian/noname-android-app)\n\n「无名杀」开源项目主页：[GitHub](https://github.com/libnoname/noname)\n\n「无名杀」官方社区交流频道：[腾讯频道-无名杀](https://pd.qq.com/s/clveb80q8)</string>
+    <string name="tutorial_launch_02">本App是由[noname-plus](https://github.com/zhaiyanqi/noname-plus)和[noname-shijian-android](https://github.com/nonameShijian/noname-shijian-android)两个项目合并而来，因此有了两个项目的绝大部分功能，并在此基础上进行了新功能的开发和优化。\n\n以导入功能为例，本App对导入功能进行了绝大部分的优化，包括但不限于性能和UI等等。\n\n下面表格用于对比以前的App的导入压缩包格式的支持情况：\n\n| 压缩包格式 | 本App | 诗笺版 | 增强版 |\n| :---: | :---: | :---: | :---: |\n| zip | 支持 | 支持 | 支持 |\n| 7z | 支持 | 不支持 | 支持，但不能解析密码 |\n| rar | 支持 | 不支持 | 不支持 |\n| tar | 支持 | 不支持 | 不支持 |\n\n下面表格用于对比以前的App的导入压缩包类别的支持情况：\n\n| 功能 | 本App | 诗笺版 | 增强版 |\n| :---: | :---: | :---: | :---: |\n| 无名杀项目 | 支持 | 支持 | 支持 |\n| 无名杀扩展 | 支持，但需要info.json | 支持 | 不支持 |\n| 扩展自定义类别(如骨骼包) | 支持，但需扩展配置 | 不支持 | 不支持 |\n| 其它html项目 | 支持 | 不支持 | 不支持 |\n\n下面表格用于对比以前的App的导入功能的支持情况：\n\n| 功能 | 本App | 诗笺版 | 增强版 |\n| :---: | :---: | :---: | :---: |\n| APP外导入 | 支持 | 支持 | 支持 |\n| 独立UI显示 | 支持 | 支持 | 不支持 |\n| 从指定文件夹导入 | 支持 | 不支持 | 不支持 |</string>
+    <string name="tutorial_launch_04">在主页面中有如下按钮，其中每一个按钮都对应本应用的一种主要功能。\n为了避免篇幅过长，具体内容将再点击对应按钮后进行进一步的教程讲解。\n\n现在开始进行教程环节。</string>
+    <string name="tutorial_launch_05">在主页面的右下角显示本应用的版本号，其中内测版和正式版的版本号可能不同。</string>
+
+    <!-- ===== 开始按钮 ===== -->
+    <string name="tutorial_gameshell_01">点击开始按钮后，会检测游戏文件，如果配置正确即可启动游戏。\n\n设置页面中有“自动进入游戏”设置，开启后，如果配置正确则会立即进入游戏而不是处于主页面。</string>
+    <string name="tutorial_gameshell_03">需要注意的是，启动游戏指的是启动你设置为游戏主体的那个HTML项目。\n所以你必须先导入一个完整的HTML项目，再设置为游戏主体，才可以正常启动游戏。\n，如果因您主动导入的任何HTML项目文件造成的任何损失和法律后果，开发者不承担任何责任。\n\n您可以通过使用本App打开压缩包的方式导入一个html项目，并且可以在版本按钮的版本子页面设置游戏主体。</string>
+
+    <!-- ===== 联机按钮 ===== -->
+    <string name="tutorial_server_01">联机界面中，您可以点击启动按钮创建一个默认8080端口的专属于libnoname/noname或其衍生项目的局域网联机服务器。\n\n联机服务器启动后，启动按钮会转变为停止按钮，点击后终止联机服务器的运行。</string>
+    <string name="tutorial_server_03">本界面中显示的ip均可以点击后复制或者设为游戏内的联机地址并直接打开游戏。\n但本界面不会显示服务器正在运行的交互信息，比如谁进入了房间，谁出了什么牌等信息。</string>
+
+    <!-- ===== 导入按钮——导入界面 ===== -->
+    <string name="tutorial_import_file_01">导入界面将显示您正在导入的压缩包或文件的进度信息。\n\n在触发游戏外便捷导入，或使用本App提供的导入文件功能时，会自动跳转本界面。\n“便捷导入”的意思是，您可以通过游戏外的任意文件浏览器，选择一个zip，7z，rar，tar压缩包（支持输入密码），以本应用打开。\n本应用会自动识别压缩包类型并导入。</string>
+    <string name="tutorial_import_file_03">本应用默认可以导入如下类型的压缩包：\n	1.HTML项目包\n	2.无名杀·本体包 (需要有game/game.js)\n	3.无名杀·扩展包 (需要有info.json)\n本应用还可以跟据游戏主体下的扩展目录配置(info.json)，来导入扩展设定的额外类型压缩包。\n\n本应用还可以指定目录，快速导入其中的文件，详情可以查看导入按钮——添加目录界面 和 导入按钮——外部QQ界面。</string>
+    <string name="tutorial_import_file_05">在本启动器的诸多资源导入方式中，由苍宇汇总如下: \n\n| 资源导入方式 | 需要用到的工具 | 优缺点 |\n| :---: | :---: | :---: |\n| **传统万能导入法** | [mt管理器](https://mt2.cn/) | **缺点**：需要额外下载mt管理器，并且每次进行导入的步骤相对较多。&lt;br&gt;**优点**：相对来说不容易出现差错，同时任何机型均可使用。mt管理器这个工具你在很多地方也会用得到。 |\n| **添加导入目录到启动器**&lt;br&gt;▪ download目录&lt;br&gt;(使用saf进行目录选择) | 仅需本启动器 | **缺点**：如果你使用手机QQ作为导入目录，那么下载的文件会占用2份内存（download内有一份，data内有一份）。&lt;br&gt;**优点**：无需其他第三方工具，方便快捷，步骤简短，一劳永逸。 |\n| **添加导入目录到启动器**&lt;br&gt;▪ android/data目录 | [shizuku](https://shizuku.rikka.app/zh-hans/)工具辅助授权 | **缺点**：高版本安卓无法直接访问，需要用到shizuku工具辅助，有学习成本（低版本安卓可以直接访问，无需shizuku）。如果不是root激活的shizuku，那么都不是永久的激活，每次更新都需要重新激活shizuku（非华为手机一般每次重启手机就会掉，华为手机只要断开链接就会掉）。&lt;br&gt;**优点**：可以节约内存空间，不会占用2倍内存。 |\n| **在线更新**&lt;br&gt;▪ 默认github仓库 | 建议使用加速器 | **缺点**：github仓库的更新下载在不开启加速器翻墙的情况下，链接不稳定，容易中断。&lt;br&gt;**优点**：仅限启动器界面点击操作即可完成更新。 | 2.1.4 |\n| **直接用无名杀打开压缩包** | 仅需本启动器 | **缺点**：如果压缩包格式不规范，会导致无法识别，同时有可能出现导入失败的情况。&lt;br&gt;**优点**：简单。 |</string>
+
+    <!-- ===== 导入按钮——添加目录界面 ===== -->
+    <string name="tutorial_import_manual_dir_01">添加目录界面中，您可以添加一个您系统中的一个可读目录，此目录下的文件将可以快速导入至游戏中您指定的某一游戏主体中。</string>
+    <string name="tutorial_import_manual_dir_02">在这里输入便捷导入目录的名称，您可以输入任意不重复的名称。</string>
+    <string name="tutorial_import_manual_dir_03">这两个按钮是选择文件夹的不同方式。\n左边使用SAF框架选择文件夹，右边在低版本安卓使用存储权限来选择文件夹，高版本需要使用Shizuku授权来选择文件夹。\n存储访问框架 (SAF) 是在 Android 4.4（API 级别 19） 中引入的一种文件访问机制，旨在让用户方便地在不同的存储介质（如内部存储、外部 SD 卡、云存储）之间选择文件或目录。通过 SAF，用户可以使用统一的接口访问各种类型的存储位置，而无需直接依赖底层文件路径。\nShizuku 可以帮助普通应用借助一个由 app_process 启动的 Java 进程直接以 adb 或 root 特权使用系统 API。</string>
+    <string name="tutorial_import_manual_dir_04">填写完标签名称以及选择完文件夹后，点击保存，将在此页面新增一个标签页来显示您选择的文件夹，且可以通过长按删除。</string>
+
+    <!-- ===== 导入按钮——迁移界面 ===== -->
+    <string name="tutorial_import_migration_01">迁移界面中，您可以从注入文件提供器的诗笺版无名杀或其衍生懒人包中将游戏文件和数据迁移至本应用中。(增强版本体没有注入，其衍生懒人包或许注入了)</string>
+    <string name="tutorial_import_migration_02">在这里输入新的本体的名称，您可以输入任意不重复的名称。迁移功能将创建一个和其它游戏本体数据隔离的新目录。</string>
+    <string name="tutorial_import_migration_03">点击此按钮，将使用SAF框架，进入后，点击左上角的三横，找到其它无名杀目录，点击进入后直接选择“使用此文件夹”即可完成选择。\n存储访问框架 (SAF) 是在 Android 4.4（API 级别 19） 中引入的一种文件访问机制，旨在让用户方便地在不同的存储介质（如内部存储、外部 SD 卡、云存储）之间选择文件或目录。通过 SAF，用户可以使用统一的接口访问各种类型的存储位置，而无需直接依赖底层文件路径。</string>
+    <string name="tutorial_import_migration_04">填写完本体名称以及选择完文件夹后，点击开始迁移。等待迁移前后的提示，按操作完成即可。</string>
+
+    <!-- ===== 版本按钮——资源界面 ===== -->
+    <string name="tutorial_version_asset_01">资源界面中，您可以查看当前游戏主体的资源路径，版本，大小信息。也可以进行版本更新。</string>
+    <string name="tutorial_version_asset_02">版本更新功能会自动从网络请求更新内容，手动点击后会进行更新提示和下载导入等操作。\n更新将会从api.github.com获取版本信息，这个网站有未登录每小时60次的限制。\n\n从github下载文件较慢，可自行去设置页面手动设置github下载加速地址，此方面信息需要自行寻找下载加速地址转换连接取前缀并在设置页面中进行配置，因为如果提供固定的更新源很有可能会以薅羊毛为由被封禁。\n下载完成后，会提示导入压缩包，此操作与导入本地压缩包的步骤一致。</string>
+    <string name="tutorial_version_asset_04">点击此处可以配置更新源。</string>
+
+    <!-- ===== 版本按钮——版本界面 ===== -->
+    <string name="tutorial_version_control_01">资源界面中，您可以查看当前所有游戏主体的资源路径信息，并且可以进行设为主体和删除操作。</string>
+    <string name="tutorial_version_control_02">由于WebView的数据与游戏主体目录有名称上的绑定，所以暂时不支持已有的游戏主体进行重命名操作。\n\n在低版本安卓中，支持读取Documents/noname下的文件夹作为游戏主体。\n您还可以通过外部文件管理器复制或移动文件夹到本应用的files文件夹下作为一个独立的游戏主体。\n如果要删除一个游戏主体，请确认是否有需要备份保留的内容，删除操作不能撤销。</string>
+
+    <!-- ===== 版本按钮——扩展界面 ===== -->
+    <string name="tutorial_version_ext_manage_01">扩展界面中，您可以查看当前设定的,衍生于libnoname/noname仓库的游戏主体的文件夹目录下的所有扩展信息，并且可以进行开启、关闭和删除操作。</string>
+    <string name="tutorial_version_ext_manage_02">便捷导入扩展包后，会跳转到本页面，但不会自动打开新导入的扩展，需要手动打开。\n您应当认识到，不兼容的扩展可能会使游戏崩溃，或者有恶意扩展会删除或上传您的数据等。\n导入任何HTML项目或者扩展时，出现任何问题，本应用的开发者概不负责。</string>
+
+    <!-- ===== 主题按钮——主题管理 ===== -->
+    <string name="tutorial_theme_switch_01">主题管理界面将显示您所有的主题信息。\n您可以点击使用某个主题或**长按删除某个主题**，也可以通过底部按钮或应用外部导入第三方主题。</string>
+    <string name="tutorial_theme_switch_02">由于主题写法每个版本不固定，您可以通过[项目主页](https://github.com/nonameShijian/noname-android-app)来查看最新版本的主题写法</string>
+
+</resources>

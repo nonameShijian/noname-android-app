@@ -5,7 +5,9 @@ plugins {
 android {
     namespace 'com.widget.noname.function.functionlibrary'
     compileSdk {
-        version = release(36)
+        version = release(37) {
+            minorApiLevel = 2
+        }
     }
 
     defaultConfig {
@@ -30,6 +32,80 @@ android {
         dataBinding true
         aidl true
     }
+
+    // 主题文件清单生成到 res/raw，供运行期校验使用
+    sourceSets {
+        main {
+            res.srcDirs += "$buildDir/generated/themeManifest/res"
+        }
+    }
+}
+
+/**
+ * 扫描 FunctionTheme 的 assets/themes，生成一份「主题文件 -> 大小」的清单。
+ *
+ * 用途：应用每次启动时都会把内置主题释放到 files/theme_package，
+ * 以防用户篡改。原先的做法是无条件删除并重新复制，每次启动要
+ * 删/写约 20MB 文件。有了这份清单，启动时只需比对磁盘上文件的大小，
+ * 一致就跳过复制，不一致（被改过）才重新释放。
+ *
+ * 注意：清单里记的是打包时这些 asset 的原始大小，与运行期释放到
+ * 应用私有目录后的文件大小一一对应，因此可以直接比较 File.length()。
+ */
+def themeAssetsDir = file("../FunctionTheme/src/main/assets/themes")
+def themeManifestOutDir = file("$buildDir/generated/themeManifest/res/raw")
+
+tasks.register("generateThemeManifest") {
+    group = "build"
+    description = "生成主题文件清单，供启动时校验是否被篡改"
+    inputs.dir(themeAssetsDir)
+    outputs.dir(themeManifestOutDir)
+
+    doLast {
+        def root = themeAssetsDir
+        if (!root.exists()) {
+            logger.warn("themes 目录不存在，跳过清单生成: ${root}")
+            return
+        }
+        def entries = []
+        root.eachFileRecurse { f ->
+            if (f.isFile()) {
+                // 相对 themes 的路径，统一用 / 分隔，与运行期拼接保持一致
+                def rel = root.toPath().relativize(f.toPath()).toString().replace('\\', '/')
+                entries << [rel, f.length()]
+            }
+        }
+        entries.sort { a, b -> a[0] <=> b[0] }
+
+        // 生成 JSON：{ "版本": <文件数>, "文件": { "路径": 大小, ... } }
+        def sb = new StringBuilder()
+        sb.append('{"count":').append(entries.size()).append(',"files":{')
+        entries.eachWithIndex { e, i ->
+            if (i > 0) sb.append(',')
+            sb.append('"').append(e[0].replace('\\', '\\\\').replace('"', '\\"')).append('":').append(e[1])
+        }
+        sb.append('}}')
+
+        themeManifestOutDir.mkdirs()
+        def outFile = new File(themeManifestOutDir, "theme_manifest.json")
+        outFile.text = sb.toString()
+        logger.lifecycle("主题清单已生成: ${entries.size()} 个文件 -> ${outFile}")
+    }
+}
+
+// 确保所有消费 res/ 的任务都在清单生成之后执行。
+// 这里用 mustRunAfter + 通配匹配，覆盖 AGP 各版本内部任务
+// （mergeResources / processResources / packageResources / generateResources 等），
+// 避免逐个列举时漏掉某个任务导致构建失败。
+tasks.configureEach { t ->
+    if (t.name != "generateThemeManifest" &&
+            (t.name.toLowerCase().contains("resource") || t.name == "preBuild")) {
+        t.mustRunAfter("generateThemeManifest")
+    }
+}
+// 兜底：preBuild 一定先跑清单生成
+tasks.named("preBuild").configure {
+    dependsOn("generateThemeManifest")
 }
 
 dependencies {
@@ -38,7 +114,16 @@ dependencies {
     androidTestImplementation 'androidx.test.espresso:espresso-core:3.5.1'
 
     implementation fileTree(dir: '../app/src/main/libs', include: '*.jar')
-    api fileTree(dir: './src/main/libs', include: '*.aar')
+
+    // native-lib 以预编译 aar 形式引入（公开仓库不含该模块源码）。
+    //
+    // 这里必须按 buildType 分别引用：native 层的 NATIVELIB_RELEASE_BUILD
+    // 由 native-lib 自己的 release / debug 变体决定，只有 release aar 里的
+    // so 才编入了正式包专用的强化校验（反调试等）。
+    // 若统一用 fileTree 无差别引入，release 构建会拿到 debug aar，
+    // 反调试等于没启用——且不会有任何报错，很难发现。
+    debugApi files('./src/main/libs/native-lib-debug.aar')
+    releaseApi files('./src/main/libs/native-lib-release.aar')
 
     // 引入了：
     // appcompat:1.7.0
@@ -49,6 +134,7 @@ dependencies {
     // implementation project(":native-lib")
     implementation project(":NonameUI")
     implementation project(":CordovaLib")
+    api project(":WebViewUpgrade")
     // implementation project(":GenshinImpactStyle")
 
     // implementation改成api可以共用

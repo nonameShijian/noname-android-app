@@ -75,6 +75,28 @@ public class JsBridgeInterface {
         }
     }
 
+    /**
+     * 页面 JS 完全就绪（window.app 已挂载、IndexedDB 已打开）后由 start.js 调用。
+     * 只有收到这个信号，才能安全地执行 app.getExtensions() 之类的调用。
+     */
+    @JavascriptInterface
+    public void onJsReady() {
+        if (null != jsBridgeListener) {
+            jsBridgeListener.onJsReady();
+        }
+    }
+
+    /** 由 BridgeHelper 注册，用于接收「JS 已就绪」信号。 */
+    public interface OnJsReadyListener {
+        void onJsReady();
+    }
+
+    private OnJsReadyListener jsBridgeListener;
+
+    public void setJsReadyListener(OnJsReadyListener listener) {
+        jsBridgeListener = listener;
+    }
+
     @JavascriptInterface
     public void onRecentIpsUpdate(String value) {
         if (null != jsBridgeCallback) {

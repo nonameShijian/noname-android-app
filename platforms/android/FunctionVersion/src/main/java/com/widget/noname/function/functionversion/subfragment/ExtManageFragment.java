@@ -32,6 +32,7 @@ import com.tencent.mmkv.MMKV;
 import com.widget.noname.MyApplication;
 import com.widget.noname.Settings;
 import com.widget.noname.TutorialFragment;
+import com.widget.noname.common.util.TutorialConstant;
 import com.widget.noname.function.functionlibrary.bridge.OnJsBridgeCallback;
 import com.widget.noname.common.util.FileConstant;
 import com.widget.noname.function.functionlibrary.data.ExtensionInfo;
@@ -39,6 +40,7 @@ import com.widget.noname.eventbus.UpdateExtListEvent;
 import com.widget.noname.function.functionversion.R;
 import com.widget.noname.function.functionversion.adapter.ExtensionListAdapter;
 import com.widget.noname.function.functionversion.dialog.ExtensionDetailDialog;
+import com.widget.noname.tutorial.Tutorial;
 
 import org.greenrobot.eventbus.EventBus;
 
@@ -49,7 +51,9 @@ import java.io.IOException;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Comparator;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 
 public class ExtManageFragment extends TutorialFragment {
     private static final String TAG = "ExtManageFragment";
@@ -67,63 +71,15 @@ public class ExtManageFragment extends TutorialFragment {
         return 2;
     }
 
-    protected DialogListBuilder createTutorial() {
-        Context context = this.getContext();
-        DialogListBuilder builder = DialogX.showDialogList();
-        String tutorialTitle = "教程";
-        SharedPreferences prefs = context.getSharedPreferences("nonameyuri", MODE_PRIVATE);
-        SharedPreferences.Editor editor = prefs.edit();
-
-        boolean isBetaVersion = isBetaVersion();
-        if (isBetaVersion) {
-            builder.add(
-                    MessageDialog.build()
-                            .setTitle(tutorialTitle + "——版本按钮——扩展界面")
-                            .setMessage("检测到您是内测版，是否跳过本教程？")
-                            .setCancelable(false)
-                            .setOkButton(android.R.string.ok, (dialog, v) -> {
-                                builder.clear();
-                                editor.putBoolean("readTutorialInExtManageFragment", true).apply();
-                                return false;
-                            })
-                            .setCancelButton(android.R.string.cancel)
-            );
-        }
-
-        builder.add(
-                MessageDialog.build()
-                        .setTitle(tutorialTitle + "——版本按钮——扩展界面")
-                        .setMessage("扩展界面中，您可以查看当前设定的,衍生于libnoname/noname仓库的游戏主体的文件夹目录下的所有扩展信息，并且可以进行开启、关闭和删除操作。")
-                        .setCancelable(false)
-                        .setOkButton(android.R.string.ok)
-        );
-
-        builder.add(
-                MessageDialog.build()
-                        .setTitle(tutorialTitle + "——版本按钮——扩展界面")
-                        .setMessage("便捷导入扩展包后，会跳转到本页面，但不会自动打开新导入的扩展，需要手动打开。\n您应当认识到，不兼容的扩展可能会使游戏崩溃，或者有恶意扩展会删除或上传您的数据等。\n导入任何HTML项目或者扩展时，出现任何问题，本应用的开发者概不负责。")
-                        .setCancelable(false)
-                        .setOkButton(android.R.string.ok)
-        );
-
-        builder.add(
-                MessageDialog.build()
-                        .setTitle(tutorialTitle + "——版本按钮——扩展界面")
-                        .setMessage("本页面的教程结束，欢迎使用无名杀。")
-                        .setCancelable(false)
-                        .setOkButton(android.R.string.ok)
-                        .onDismiss(dialog -> {
-                            editor.putBoolean("readTutorialInExtManageFragment", true).apply();
-                        })
-        );
-
-        return builder;
-    }
-
-    protected boolean isTutorialCompleted() {
-        Context context = this.getContext();
-        SharedPreferences prefs = context.getSharedPreferences("nonameyuri", MODE_PRIVATE);
-        return prefs.getBoolean("readTutorialInExtManageFragment", false);
+    @NonNull
+    @Override
+    protected Tutorial buildTutorial() {
+        return Tutorial
+                .builder(TutorialConstant.TUTORIAL_IN_FUNCTION_VERSION_VERSION_EXT_MANAGE_FRAGMENT,
+                        com.widget.noname.function.functionlibrary.R.string.tutorial_page_version_ext_manage)
+                .message(com.widget.noname.function.functionlibrary.R.string.tutorial_version_ext_manage_01)
+                .message(com.widget.noname.function.functionlibrary.R.string.tutorial_version_ext_manage_02)
+                .build();
     }
 
     @Nullable
@@ -202,16 +158,38 @@ public class ExtManageFragment extends TutorialFragment {
         this.bridgeCallback = callback;
     }
 
+    /**
+     * 重新扫描游戏目录下的扩展。
+     * 注意：这里必须重建整个列表，因此要先把每个扩展已经同步过来的开关状态记下来，
+     * 否则新建的 ExtensionInfo 默认 enabled = false，列表会显示成「全部关闭」，
+     * 再叠加 Adapter 在 onBindViewHolder 里 setChecked(false) 触发的回调，
+     * 就会把「关闭」真的写进数据库。详见 {@link ExtensionListAdapter} 中的状态防抖说明。
+     */
     public void updateExtensionList() {
         String gameRootPath = MMKV.defaultMMKV().getString(FileConstant.GAME_PATH_KEY, null);
         if (gameRootPath == null) {
+            // 还没有设置游戏主体：清空列表并给出空提示，避免页面一片空白
+            extensionList.clear();
+            adapter.setExtensionList(extensionList);
+            updateEmptyView();
             return;
         }
         File extensionsDir = new File(gameRootPath, "extension");
         if (extensionsDir.exists() && extensionsDir.isDirectory()) {
+            // 先备份旧列表中已经确定过的开关状态，重建后再按名字还原
+            Map<String, Boolean> previousStates = new HashMap<>();
+            for (ExtensionInfo old : extensionList) {
+                if (old.isStateKnown()) {
+                    previousStates.put(old.getName(), old.isEnabled());
+                }
+            }
+
             extensionList.clear();
             String[] extensions = extensionsDir.list();
             if (extensions == null) {
+                extensionList.clear();
+                adapter.setExtensionList(extensionList);
+                updateEmptyView();
                 return;
             }
             for (String ext : extensions) {
@@ -243,19 +221,39 @@ public class ExtManageFragment extends TutorialFragment {
                     }
                 }
             }
+
+            // 还原状态；没有历史记录的保持「未知」，等待 WebView 回报真实状态
+            for (ExtensionInfo info : extensionList) {
+                Boolean known = previousStates.get(info.getName());
+                if (known != null) {
+                    info.setEnabled(known);
+                }
+                else {
+                    info.setEnabled(false);
+                    info.setStateKnown(false);
+                }
+            }
+
             applySortType(Settings.getExtensionSortType());
             adapter.setExtensionList(extensionList);
         }
         else {
             extensionList.clear();
         }
-        if (extensionList.isEmpty()) {
-            noExtensionsText.setVisibility(View.VISIBLE);
-        }
-        else {
-            noExtensionsText.setVisibility(View.GONE);
-        }
+        updateEmptyView();
         EventBus.getDefault().post(new UpdateExtListEvent("获取扩展列表"));
+    }
+
+    /**
+     * 按当前列表是否为空切换空状态提示的显示。
+     *
+     * <p>列表为空时页面会什么都没有，这里统一给出提示；样式与加载提示一致。
+     */
+    private void updateEmptyView() {
+        if (noExtensionsText == null) {
+            return;
+        }
+        noExtensionsText.setVisibility(extensionList.isEmpty() ? View.VISIBLE : View.GONE);
     }
 
     // 排序方法
@@ -389,10 +387,14 @@ public class ExtManageFragment extends TutorialFragment {
     }
 
     public void updateExtensionState(String extName, boolean enabled) {
+        if (getActivity() == null) {
+            return;
+        }
         getActivity().runOnUiThread(() -> {
             for (ExtensionInfo info : extensionList) {
                 if (info.getName().equals(extName)) {
                     info.setEnabled(enabled);
+                    info.setStateKnown(true);
                     adapter.setExtensionList(extensionList);
                     break;
                 }

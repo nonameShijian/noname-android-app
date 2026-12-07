@@ -31,6 +31,9 @@ import com.widget.noname.function.functionlibrary.data.ImportEventViewModel;
 import com.widget.noname.function.functionimport.event.DirectoryAddedEvent;
 import com.widget.noname.function.functionimport.R;
 import com.widget.noname.common.function.BaseFunction;
+import com.widget.noname.util.TabHelper;
+import com.widget.noname.util.PagerHelper;
+import com.widget.noname.function.FunctionKey;
 import com.widget.noname.eventbus.MsgToActivity;
 
 import org.greenrobot.eventbus.EventBus;
@@ -85,7 +88,9 @@ public class FunctionImport extends BaseFunction {
 
         TabLayout tabLayout = view.findViewById(R.id.tab_layout);
         new TabLayoutMediator(tabLayout, viewPager2, (tab, position) -> {
-            tab.setText(fragments[position]);
+            tab.setText(getTabTitle(position));
+            // Material 的 Tab 默认 textAllCaps=true，英文会被强制显示为大写
+            TabHelper.disableAllCaps(tab);
 
             // 为标签设置长按事件
             tab.view.setOnLongClickListener(v -> {
@@ -93,6 +98,7 @@ public class FunctionImport extends BaseFunction {
                 return true;
             });
         }).attach();
+        TabHelper.disableAllCaps(tabLayout);
 
         viewModel = new ViewModelProvider(activity).get(ImportEventViewModel.class);
         viewModel.getNavigationEvent().observe(activity, funNameAndTabName -> {
@@ -100,7 +106,7 @@ public class FunctionImport extends BaseFunction {
                 String[] split = funNameAndTabName.split("-");
                 if (split.length == 2) {
                     String funName = split[0];
-                    if (!funName.equals("导入")) return;
+                    if (!funName.equals(FunctionKey.IMPORT)) return;
                     String tabName = split[1];
                     // 查找 tabName 在 fragments 数组中的位置
                     int targetPosition = -1;
@@ -159,14 +165,40 @@ public class FunctionImport extends BaseFunction {
         }
 
         List<String> tabNames = new ArrayList<>();
-        //  添加固定功能页
-        tabNames.add("导入");
-        tabNames.add("添加目录");
-        tabNames.add("迁移");
+        // 添加固定功能页：用稳定 key，显示标题另行映射到字符串资源
+        tabNames.add(PagerHelper.SUB_FRAGMENT_IMPORT_FILE);
+        tabNames.add(PagerHelper.SUB_FRAGMENT_IMPORT_DIR);
+        tabNames.add(PagerHelper.SUB_FRAGMENT_IMPORT_MIGRATION);
         tabNames.addAll(tabNameSet);
 
         // 赋值给 fragments（用于 ViewPager 的标题或 Fragment 列表）
         fragments = tabNames.toArray(new String[0]);
+    }
+
+    /**
+     * 取得某个 tab 的显示标题。
+     *
+     * <p>前三个固定页使用字符串资源以跟随系统语言；
+     * 其余是用户自定义的目录名或「外部QQ」，必须原样显示，不能翻译。
+     */
+    private CharSequence getTabTitle(int position) {
+        if (position < fragments.length) {
+            String key = fragments[position];
+            switch (key) {
+                case PagerHelper.SUB_FRAGMENT_IMPORT_FILE:
+                    return getContext().getString(
+                            com.widget.noname.function.functionlibrary.R.string.tab_import_file);
+                case PagerHelper.SUB_FRAGMENT_IMPORT_DIR:
+                    return getContext().getString(
+                            com.widget.noname.function.functionlibrary.R.string.tab_import_dir);
+                case PagerHelper.SUB_FRAGMENT_IMPORT_MIGRATION:
+                    return getContext().getString(
+                            com.widget.noname.function.functionlibrary.R.string.tab_import_migration);
+                default:
+                    return key;
+            }
+        }
+        return "";
     }
 
     @Subscribe(threadMode = ThreadMode.MAIN)
@@ -198,8 +230,9 @@ public class FunctionImport extends BaseFunction {
                 TabLayout tabLayout = view.findViewById(R.id.tab_layout);
                 final TabLayout.TabView[] tabView = {null};
                 new TabLayoutMediator(tabLayout, viewPager2, (tab, position) -> {
-                    String tabName = fragments[position];
+                    String tabName = getTabTitle(position).toString();
                     tab.setText(tabName);
+                    TabHelper.disableAllCaps(tab);
                     // 为标签设置长按事件
                     tab.view.setOnLongClickListener(v -> {
                         showDeleteConfirmDialog(position);
@@ -210,6 +243,7 @@ public class FunctionImport extends BaseFunction {
                         tabView[0] = tab.view;
                     }
                 }).attach();
+                TabHelper.disableAllCaps(tabLayout);
                 if (tabView[0] != null) {
                     try {
                         var tabClass = TabLayout.TabView.class;

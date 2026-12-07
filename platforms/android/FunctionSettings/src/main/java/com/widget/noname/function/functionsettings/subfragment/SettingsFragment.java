@@ -3,7 +3,10 @@ package com.widget.noname.function.functionsettings.subfragment;
 import static com.kongzue.dialogx.dialogs.PopTip.tip;
 
 import android.annotation.SuppressLint;
+import android.app.Activity;
 import android.content.ComponentName;
+import android.content.Context;
+import android.content.DialogInterface;
 import android.content.Intent;
 import android.content.pm.ApplicationInfo;
 import android.content.pm.PackageManager;
@@ -28,6 +31,9 @@ import com.widget.noname.common.util.TutorialConstant;
 import com.widget.noname.function.functionsettings.R;
 import com.widget.noname.function.functionsettings.preference.DialogXPreferenceFragmentCompat;
 import com.widget.noname.upgrade.WebViewUpgradeUtils;
+import com.widget.noname.upgrade.catalog.WebViewUpdateChecker;
+import com.widget.noname.upgrade.catalog.WebViewPackageEntry;
+import com.widget.noname.upgrade.catalog.WebViewCatalog;
 
 import java.util.HashMap;
 import java.util.Map;
@@ -91,6 +97,12 @@ public class SettingsFragment extends DialogXPreferenceFragmentCompat implements
         if (webViewUpgradePreference != null) {
             webViewUpgradePreference.setOnPreferenceClickListener(this);
             setWebViewUpgradeIcon(webViewUpgradePreference);
+        }
+
+        // 检测外部 WebView 更新
+        Preference webViewCheckPreference = findPreference(Settings.KEY_WEBVIEW_CHECK_UPDATE);
+        if (webViewCheckPreference != null) {
+            webViewCheckPreference.setOnPreferenceClickListener(this);
         }
 
         // 网络设置
@@ -240,6 +252,10 @@ public class SettingsFragment extends DialogXPreferenceFragmentCompat implements
                 Settings.getPrivacyPolicyDialog().show();
                 return true;
             }
+            case Settings.KEY_WEBVIEW_CHECK_UPDATE: {
+                checkWebViewUpdate();
+                break;
+            }
             case Settings.KEY_WEBVIEW_UPGRADE: {
                 if (WebViewUpgradeUtils.UseAssetWebView) {
                     String UpgradeWebViewPackageName = WebViewUpgrade.getUpgradeWebViewPackageName();
@@ -318,6 +334,114 @@ public class SettingsFragment extends DialogXPreferenceFragmentCompat implements
 //            }
         }
         return false;
+    }
+
+    /**
+     * 从在线源检测系统 WebView 是否有新版。
+     *
+     * <p>无论结果如何都给用户反馈：网络失败、找不到同包名的更新源、
+     * 已是最新、有新版，四种情况分别提示，避免点了没反应。
+     */
+    private void checkWebViewUpdate() {
+        final Context ctx = getContext();
+        if (ctx == null) {
+            return;
+        }
+        final Context appCtx = ctx.getApplicationContext();
+        tip(com.widget.noname.function.functionlibrary.R.string.webview_check_checking).show();
+
+        new Thread(() -> {
+            // 手动检测忽略缓存，取到的就是最新状态
+            WebViewCatalog catalog = WebViewCatalog.refresh(appCtx);
+            WebViewUpdateChecker.Result r = WebViewUpdateChecker.check(catalog);
+
+            if (!isAdded()) {
+                return;
+            }
+            requireActivity().runOnUiThread(() -> showWebViewCheckResult(r));
+        }, "webview-check").start();
+    }
+
+    /** 展示检测结果 */
+    private void showWebViewCheckResult(@NonNull WebViewUpdateChecker.Result r) {
+        int titleRes;
+        String message;
+
+        switch (r.status) {
+            case HAS_UPDATE: {
+                titleRes = com.widget.noname.function.functionlibrary.R.string.webview_check_has_update;
+                message = getString(
+                        com.widget.noname.function.functionlibrary.R.string.webview_check_has_update_msg,
+                        r.systemPackageName, r.systemVersion,
+                        r.latest != null ? r.latest.version : "",
+                        r.latest != null ? r.latest.getArchDisplay() : "");
+                break;
+            }
+            case UP_TO_DATE: {
+                titleRes = com.widget.noname.function.functionlibrary.R.string.webview_check_up_to_date;
+                message = getString(
+                        com.widget.noname.function.functionlibrary.R.string.webview_check_up_to_date_msg,
+                        r.systemPackageName, r.systemVersion,
+                        r.latest != null ? r.latest.version : "");
+                break;
+            }
+            case NO_SOURCE: {
+                // 常见于 canary / beta / 第三方内核：在线源里没有这个包名
+                titleRes = com.widget.noname.function.functionlibrary.R.string.webview_check_no_source;
+                message = getString(
+                        com.widget.noname.function.functionlibrary.R.string.webview_check_no_source_msg,
+                        r.systemPackageName);
+                break;
+            }
+            case NO_INSTALLABLE: {
+                titleRes = com.widget.noname.function.functionlibrary.R.string.webview_check_no_installable;
+                message = getString(
+                        com.widget.noname.function.functionlibrary.R.string.webview_check_no_installable_msg,
+                        WebViewUpdateChecker.describeDevice());
+                break;
+            }
+            case LOAD_FAILED:
+            default: {
+                titleRes = com.widget.noname.function.functionlibrary.R.string.webview_check_failed;
+                message = getString(
+                        com.widget.noname.function.functionlibrary.R.string.webview_check_failed_msg);
+                break;
+            }
+        }
+
+        MessageDialog builder = MessageDialog.build()
+                .setTitle(titleRes)
+                .setMessage(message);
+
+        if (r.hasUpdate()) {
+            final WebViewPackageEntry target = r.latest;
+            builder.setOkButton(
+                    com.widget.noname.function.functionlibrary.R.string.webview_check_download,
+                    (dialog, v) -> {
+                        startWebViewDownload(target);
+                        return false;
+                    });
+            builder.setCancelButton(android.R.string.cancel);
+        }
+        else {
+            builder.setOkButton(android.R.string.ok);
+        }
+        builder.show();
+    }
+
+    /**
+     * 下载并安装指定版本的 WebView。
+     *
+     * <p>下载走 WebViewUpgrade 库自带的 UpgradeDownloadSource：
+     * 它以 URL 作为缓存标识，同一个包下载过就不会重复下载，也支持断点续传。
+     * 下载过程中显示进度对话框，完成后提示结果。
+     */
+    private void startWebViewDownload(@NonNull WebViewPackageEntry target) {
+        Activity activity = getActivity();
+        if (activity == null) {
+            return;
+        }
+        WebViewUpgradeUtils.downloadWithProgress(activity, target);
     }
 
     @SuppressLint("UseCompatLoadingForDrawables")

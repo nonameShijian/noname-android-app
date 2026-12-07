@@ -1,2 +1,5 @@
 /build
 /src/main/assets/webview/*.apk
+# native-lib 的 debug aar 由 :native-lib:assembleDebug 生成，不入库
+# （release aar 需要入库，供 CI / 其他环境直接构建 release）
+/src/main/libs/native-lib-debug.aar

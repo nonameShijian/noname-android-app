@@ -49,6 +49,7 @@ public class Settings {
     public static final String KEY_COMPATIBILITY_MODE = "compatibility_mode";
     public static final String KEY_FONT_SIZE = "font_size";
     public static final String KEY_WEBVIEW_UPGRADE = "webview_upgrade";
+    public static final String KEY_WEBVIEW_CHECK_UPDATE = "webview_check_update";
 
     // 网络相关
     public static final String KEY_GITHUB_ACCELERATION = "github_acceleration";
@@ -219,7 +220,7 @@ public class Settings {
     }
 
     public static String getGithubDownloadAcceleration() {
-        return mmkv.getString(KEY_GITHUB_DOWNLOAD_ACCELERATION, "https://ghfast.top/");
+        return mmkv.getString(KEY_GITHUB_DOWNLOAD_ACCELERATION, "https://gh-proxy.com/");
     }
 
     public static void setGithubDownloadAcceleration(String githubDownloadAcceleration) {

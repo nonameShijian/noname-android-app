@@ -1,6 +1,6 @@
 package com.widget.noname;
 
-import android.content.pm.PackageManager;
+import android.content.Context;
 import android.os.Bundle;
 import android.os.Handler;
 import android.util.Log;
@@ -13,9 +13,18 @@ import androidx.fragment.app.Fragment;
 import androidx.viewpager2.widget.ViewPager2;
 
 import com.kongzue.dialogx.util.DialogListBuilder;
+import com.widget.noname.tutorial.Tutorial;
+import com.widget.noname.tutorial.TutorialDirector;
 
+/**
+ * 带新手教程的 Fragment 基类。
+ *
+ * <p>子类只需要用 {@link #buildTutorial()} 声明教程内容（步骤 + 标题 + key），
+ * 是否已读、内测版跳过、完成标记等通用逻辑都由 {@link TutorialDirector} 处理。
+ */
 public abstract class TutorialFragment extends Fragment {
     public static final String TAG = "TutorialFragment";
+
     ViewPager2 viewPager;
     private ViewPager2.OnPageChangeCallback pageChangeCallback;
     private boolean tutorialShown = false;
@@ -63,9 +72,7 @@ public abstract class TutorialFragment extends Fragment {
                 Log.e(TAG, "getFragmentPosition: " + getFragmentPosition());
 
                 if (position == getFragmentPosition() && !tutorialShown) {
-                    handler.postDelayed(() -> {
-                        showTutorialIfNeeded();
-                    }, 300);
+                    handler.postDelayed(() -> showTutorialIfNeeded(), 300);
                 }
             }
         };
@@ -78,8 +85,26 @@ public abstract class TutorialFragment extends Fragment {
         }
 
         DialogListBuilder builder = createTutorial();
-        builder.show();
+        if (builder != null) {
+            builder.show();
+        }
         tutorialShown = true;
+    }
+
+    /** 由子类声明教程内容 */
+    @NonNull
+    protected abstract Tutorial buildTutorial();
+
+    /** 展开为对话框列表，交给 {@link TutorialDirector} 统一处理 */
+    @NonNull
+    protected DialogListBuilder createTutorial() {
+        return TutorialDirector.build(requireContext(), buildTutorial(), null);
+    }
+
+    /** 该教程是否已读完 */
+    protected boolean isTutorialCompleted() {
+        Context context = getContext();
+        return context != null && TutorialDirector.isCompleted(context, buildTutorial().getKey());
     }
 
     @Override
@@ -101,44 +126,15 @@ public abstract class TutorialFragment extends Fragment {
     }
 
     /**
-     * 判断是否是内测版
-     * @return true: 内测版, false: 正式版
+     * 判断当前是否为内测版。
+     *
+     * @deprecated 统一由 {@link TutorialDirector#isBetaVersion(Context)} 提供，
+     * 此处保留仅为兼容既有调用。
      */
-    private String getCurrentAppVersion() {
-        try {
-            String packageName = requireContext().getPackageName();
-            return requireContext().getPackageManager()
-                    .getPackageInfo(packageName, 0).versionName;
-        } catch (PackageManager.NameNotFoundException e) {
-            return "0.0.0"; // 返回默认版本号
-        }
-    }
-
-    /**
-     * 判断指定版本号是否为内测版
-     * @return true: 内测版, false: 正式版
-     */
+    @Deprecated
     protected boolean isBetaVersion() {
-        String versionName = getCurrentAppVersion();
-        if (versionName == null || versionName.isEmpty()) {
-            return false;
-        }
-
-        try {
-            // 分割版本号，例如 "1.2.3" -> ["1", "2", "3"]
-            String[] parts = versionName.split("\\.");
-
-            // 检查是否有第三位
-            if (parts.length >= 3) {
-                // 获取第三位数字
-                int thirdPart = Integer.parseInt(parts[2]);
-                return thirdPart > 0;
-            }
-        } catch (NumberFormatException e) {
-            Log.e(TAG, "解析版本号失败: " + versionName, e);
-        }
-
-        return false;
+        Context context = getContext();
+        return context != null && TutorialDirector.isBetaVersion(context);
     }
 
     private ViewPager2 findViewPager() {
@@ -153,8 +149,4 @@ public abstract class TutorialFragment extends Fragment {
     }
 
     protected abstract int getFragmentPosition();
-
-    protected abstract boolean isTutorialCompleted();
-
-    protected abstract DialogListBuilder createTutorial();
 }

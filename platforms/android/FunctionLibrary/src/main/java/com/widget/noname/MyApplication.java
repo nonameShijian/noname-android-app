@@ -76,7 +76,7 @@ public class MyApplication extends Application {
 
         // 加载字体
         typeface = Typeface.createFromAsset(getAssets(), "font/xingkai.ttf");
-        FontManager.getInstance().setTypeFace("xinwei", typeface);
+        FontManager.getInstance().setTypeFace("xingkai", typeface);
 
         threadPool = Executors.newFixedThreadPool(3);
         ThreadManager.getInstance().init(threadPool);
