@@ -41,10 +41,17 @@ public class WebViewFileSystemLoader extends CordovaPlugin {
                 if (path.isEmpty()) {
                     path = "index.html";
                 }
-                // Log.e("WebviewFilesystemLoader", path);
-                // 使其在Asset文件夹中找不到文件时自动读取一次外部存储文件
-                // 兼容模式
-                boolean CompatibilityMode = Settings.getCompatibilityMode();
+                // 兼容模式：只对「被标记的旧版本体包」生效
+                //   —— 导入过本体包、且其 localStorage 里还没有 noname_inited。
+                //
+                // 这种情况在 noname/init/cordova.js 里直接
+                // localStorage.getItem("noname_inited") 拿路径，没有值就会在
+                // lib.path.join 处抛 "Path must be a string. Received null"。
+                // 走一次兼容页把值写进去之后就恢复正常直连。
+                //
+                // 原来还有一个用户开关 Settings.getCompatibilityMode()，
+                // 已经从设置页移除并恒返回 false，这里不再看它。
+                boolean CompatibilityMode = compatMarkedForCurrentGame();
                 InputStream is = null;
 
                 String[] split = ("www/" + path).split("/");
@@ -121,6 +128,51 @@ public class WebViewFileSystemLoader extends CordovaPlugin {
 
     private WebResourceResponse notFoundResponse() {
         return new WebResourceResponse(null, null, null);
+    }
+
+    /**
+     * 当前游戏是否被标记为「需要走一次兼容页」。
+     *
+     * <p>判断逻辑在宿主的 {@code com.widget.noname.common.util.NonameCompatLauncher}
+     * 里：导入「无名杀·本体包」时记录该目录，且其 localStorage 中还没有
+     * {@code noname_inited} 时返回 true。
+     *
+     * <p>这里用反射调用有两个原因：
+     * <ol>
+     *   <li>{@code :app} 模块只依赖 {@code :CordovaLib}，编译期够不到 {@code :Common}；</li>
+     *   <li>插件不该硬依赖宿主的具体实现，宿主没装这一套时应当安静降级。</li>
+     * </ol>
+     * 拿不到就当作没有标记，行为与改动前一致。
+     */
+    private static boolean compatMarkedForCurrentGame() {
+        try {
+            Class<?> cls = Class.forName("com.widget.noname.common.util.NonameCompatLauncher");
+            String gameDir = currentGameDir();
+            if (gameDir == null) {
+                return false;
+            }
+            java.lang.reflect.Method m = cls.getMethod("needsCompatPage", String.class);
+            Object r = m.invoke(null, gameDir);
+            return Boolean.TRUE.equals(r);
+        } catch (Throwable e) {
+            return false;
+        }
+    }
+
+    /**
+     * 当前游戏根目录。
+     *
+     * <p>直接读 MMKV，与 {@code JsPathUtil.getGameRootPath} / {@code MainActivity}
+     * 用的是同一个键，避免这里再缓存一份出现不同步。
+     */
+    private static String currentGameDir() {
+        try {
+            String path = com.tencent.mmkv.MMKV.defaultMMKV()
+                    .getString("game_path_init_path", null);
+            return path != null && !path.isEmpty() ? path : null;
+        } catch (Throwable e) {
+            return null;
+        }
     }
 
     public static String getPrefix() {

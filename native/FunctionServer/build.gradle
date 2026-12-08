@@ -1,0 +1,56 @@
+plugins {
+    id 'com.android.library'
+}
+
+android {
+    namespace 'com.widget.noname.function.functionserver'
+    // cordova-android 15.1 用 AGP 8.10.1：不支持 compileSdk { } 块（AGP 8.12 才引入），
+    // 也不支持 compileSdkMinorApiLevel。旧写法 compileSdkVersion 是最新可用表达。
+    compileSdkVersion 37
+
+    defaultConfig {
+        minSdkVersion 24
+        //noinspection ExpiredTargetSdkVersion
+        targetSdkVersion 35
+
+        testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
+        consumerProguardFiles "consumer-rules.pro"
+    }
+
+    buildTypes {
+        release {
+            minifyEnabled false
+            proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro', project(':app').file('proguard-rules.pro')
+        }
+    }
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+}
+
+dependencies {
+    implementation project(":Common")
+    implementation project(":FunctionLibrary")
+
+    testImplementation 'junit:junit:4.13.2'
+    androidTestImplementation 'androidx.test.ext:junit:1.1.5'
+    androidTestImplementation 'androidx.test.espresso:espresso-core:3.5.1'
+
+    implementation("org.slf4j:slf4j-simple:1.7.32")
+}
+
+task clearJar(type: Delete) {
+    delete 'build/libs/mySdk.jar'////这行表示如果你已经打过一次包了，再进行打包则把原来的包删掉
+}
+
+
+task fatJar(type: Jar) {
+    manifest { attributes 'Main-Class': 'com.widget.noname.server.Main' }
+    setArchivesBaseName(project.name)
+
+    //collect all dependencies
+    from { configurations.compile.collect { it.isDirectory() ? it : zipTree(it) } }
+}
+
+fatJar.dependsOn(build)

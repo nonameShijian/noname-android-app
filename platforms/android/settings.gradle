@@ -4,18 +4,6 @@ include ":"
 include ":CordovaLib"
 include ":app"
 
-include ':Common'
-include ':NonameUI'
-include ':FunctionServer'
-include ':FunctionVersion'
-include ':FunctionGameShell'
-include ':FunctionLibrary'
-include ':FunctionImport'
-// include ':native-lib'
-include ':FunctionSettings'
-include ':FunctionTheme'
-
-// DialogX
-include ':DialogX:FileDialog'
-include ':DialogX:ShareDialog'
-// include ':DialogX:GenshinImpactStyle'
+if (file("settings-extras.gradle").exists()) {
+    apply from: "settings-extras.gradle"
+}

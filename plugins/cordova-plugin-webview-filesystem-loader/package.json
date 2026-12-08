@@ -1,0 +1,27 @@
+{
+  "name": "cordova-plugin-webview-filesystem-loader",
+  "version": "1.0.0",
+  "description": "Cordova Webview Filesystem Loader Plugin",
+  "cordova": {
+    "id": "cordova-plugin-webview-filesystem-loader",
+    "platforms": [
+      "android"
+    ]
+  },
+  "repository": "github:nonameShijian/cordova-plugin-webview-filesystem-loader",
+  "bugs": "https://github.com/nonameShijian/cordova-plugin-webview-filesystem-loader/issues",
+  "keywords": [
+    "cordova",
+    "ecosystem:cordova",
+    "cordova-android"
+  ],
+  "author": "nonameShijian",
+  "license": "Apache-2.0",
+  "engines": {
+    "cordovaDependencies": {
+      "1.0.0": {
+        "cordova-android": ">=10.0.0"
+      }
+    }
+  }
+}

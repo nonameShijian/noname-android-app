@@ -46,13 +46,13 @@ public class TriggerReceiver extends BroadcastReceiver {
      */
     @Override
     public void onReceive(Context context, Intent intent) {
-        Log.d(TAG, "Received action: " + intent.getAction());
+        Log.d(TAG, "Received action: " + intent.getAction() + ", extras=" + intent.getExtras());
 
-        Notification notification = Notification.getFromSharedPreferences(context, intent.getExtras().getInt(Notification.EXTRA_ID));
+        Notification notification = Notification.getFromSharedPreferences(context, intent.getIntExtra(Notification.EXTRA_ID, -1));
 
         // Notification not found for id in SharedPreferences
         if (notification == null) {
-            Log.w(TAG, "Notification not found for id, doing nothing, id=" + intent.getExtras().getInt(Notification.EXTRA_ID));
+            Log.w(TAG, "Notification not found for id, doing nothing, id=" + intent.getIntExtra(Notification.EXTRA_ID, -1));
             return;
         }
 
@@ -61,7 +61,7 @@ public class TriggerReceiver extends BroadcastReceiver {
 
         // Schedule next notification if available. The notification
         // will not be removed from the SharedPreferences, if there is no
-        // next trigger. So the NotificationClickActivity
+        // next trigger. So the ClickActivity
         // and ClearReceiver can still read the notification data. They
         // will remove the notification from the SharedPreferences if they are
         // executed. A notification can ony be cleared or clicked.

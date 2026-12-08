@@ -1,0 +1,18 @@
+// 本工程所有 Android 库模块共用的编译设置。
+//
+// 各模块在 build.gradle 里 `apply from: '../common-android.gradle'` 引入。
+//
+// 主要解决：javac 默认用平台编码（Windows 中文环境是 GBK），
+// 而 AIDL 自动生成的 .java 以及部分源文件是 UTF-8，
+// 出现「编码 UTF-8 的不可映射字符」编译错误。
+
+subprojects { subproject ->
+    // 只处理本工程的模块（app / CordovaLib 由 cordova 管理，不在这里改）
+    if (subproject.name in ['app', 'CordovaLib']) {
+        return
+    }
+
+    subproject.tasks.withType(JavaCompile).configureEach {
+        options.encoding = 'UTF-8'
+    }
+}

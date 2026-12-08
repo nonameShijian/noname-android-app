@@ -1,20 +1,20 @@
 /*
-       Licensed to the Apache Software Foundation (ASF) under one
-       or more contributor license agreements.  See the NOTICE file
-       distributed with this work for additional information
-       regarding copyright ownership.  The ASF licenses this file
-       to you under the Apache License, Version 2.0 (the
-       "License"); you may not use this file except in compliance
-       with the License.  You may obtain a copy of the License at
+    Licensed to the Apache Software Foundation (ASF) under one
+    or more contributor license agreements.  See the NOTICE file
+    distributed with this work for additional information
+    regarding copyright ownership.  The ASF licenses this file
+    to you under the Apache License, Version 2.0 (the
+    "License"); you may not use this file except in compliance
+    with the License.  You may obtain a copy of the License at
 
-         http://www.apache.org/licenses/LICENSE-2.0
+        http://www.apache.org/licenses/LICENSE-2.0
 
-       Unless required by applicable law or agreed to in writing,
-       software distributed under the License is distributed on an
-       "AS IS" BASIS, WITHOUT WARRANTIES OR CONDITIONS OF ANY
-       KIND, either express or implied.  See the License for the
-       specific language governing permissions and limitations
-       under the License.
+    Unless required by applicable law or agreed to in writing,
+    software distributed under the License is distributed on an
+    "AS IS" BASIS, WITHOUT WARRANTIES OR CONDITIONS OF ANY
+    KIND, either express or implied.  See the License for the
+    specific language governing permissions and limitations
+    under the License.
 */
 
 apply plugin: 'com.android.application'
@@ -185,12 +185,10 @@ task cdvPrintProps {
 }
 
 android {
-    namespace cordovaConfig.PACKAGE_NAMESPACE
+    namespace = cordovaConfig.PACKAGE_NAMESPACE
 
     buildFeatures {
-        buildConfig true
-        dataBinding true
-        aidl true
+        buildConfig = true
     }
 
     defaultConfig {
@@ -203,11 +201,11 @@ android {
         }
         targetSdkVersion cordovaConfig.SDK_VERSION
         compileSdkVersion cordovaConfig.COMPILE_SDK_VERSION
-
-        renderscriptTargetApi = 21
-        renderscriptSupportModeEnabled true
     }
 
+    lintOptions {
+      abortOnError = false
+    }
 
     buildToolsVersion cordovaConfig.BUILD_TOOLS_VERSION
 
@@ -219,42 +217,36 @@ android {
 
     if (Boolean.valueOf(cdvBuildMultipleApks)) {
         flavorDimensions "default"
-        // Google Play 要求每个 APK 有唯一的 versionCode，但本App只发布arm64的，或在虚拟机测试使用x86_64
+
         productFlavors {
-//            armeabi {
-//                versionCode defaultConfig.versionCode*10 + 1
-//                ndk {
-//                    abiFilters = ["armeabi"]
-//                }
-//            }
-//            armv7 {
-//                versionCode defaultConfig.versionCode*10 + 2
-//                ndk {
-//                    abiFilters = ["armeabi-v7a"]
-//                }
-//            }
+            armeabi {
+                versionCode defaultConfig.versionCode*10 + 1
+                ndk {
+                    abiFilters = ["armeabi"]
+                }
+            }
+            armv7 {
+                versionCode defaultConfig.versionCode*10 + 2
+                ndk {
+                    abiFilters = ["armeabi-v7a"]
+                }
+            }
             arm64 {
-                versionCode defaultConfig.versionCode
+                versionCode defaultConfig.versionCode*10 + 3
                 ndk {
                     abiFilters = ["arm64-v8a"]
                 }
             }
-//            x86 {
-//                versionCode defaultConfig.versionCode*10 + 4
-//                ndk {
-//                    abiFilters = ["x86"]
-//                }
-//            }
-            x86_64 {
-                versionCode defaultConfig.versionCode
+            x86 {
+                versionCode defaultConfig.versionCode*10 + 4
                 ndk {
-                    abiFilters = ["x86_64"]
+                    abiFilters = ["x86"]
                 }
             }
-            virtualMachine {
-                versionCode defaultConfig.versionCode
+            x86_64 {
+                versionCode defaultConfig.versionCode*10 + 5
                 ndk {
-                    abiFilters = ["arm64-v8a", "x86_64"]
+                    abiFilters = ["x86_64"]
                 }
             }
         }
@@ -281,21 +273,6 @@ android {
         }
     }
 
-    signingConfigs {
-        release {
-            enableV2Signing  = true
-            enableV3Signing  = true
-        }
-    }
-
-    buildTypes {
-        release {
-            minifyEnabled false
-            proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
-            signingConfig signingConfigs.release
-        }
-    }
-
     if (cdvReleaseSigningPropertiesFile) {
         signingConfigs {
             release {
@@ -308,8 +285,6 @@ android {
         }
         buildTypes {
             release {
-                minifyEnabled false
-                proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
                 signingConfig signingConfigs.release
             }
         }
@@ -322,9 +297,6 @@ android {
 
     sourceSets {
         main.java.srcDirs += 'src/main/kotlin'
-    }
-    lint {
-        abortOnError false
     }
 }
 
@@ -355,25 +327,10 @@ dependencies {
 
     // SUB-PROJECT DEPENDENCIES START
     implementation(project(path: ":CordovaLib"))
+    implementation "androidx.webkit:webkit:1.4.0"
     implementation "androidx.core:core:1.12.0"
     implementation "androidx.webkit:webkit:1.12.1"
     // SUB-PROJECT DEPENDENCIES END
-
-    implementation fileTree(dir: 'src/main/libs', include: '*.jar')
-    implementation project(":Common")
-    implementation project(":FunctionLibrary")
-    implementation project(':FunctionServer')
-    implementation project(":NonameUI")
-    implementation project(":FunctionVersion")
-    implementation project(":FunctionGameShell")
-    implementation project(":FunctionSettings")
-    implementation project(":FunctionImport")
-    implementation project(":FunctionTheme")
-    // implementation project(":native-lib")
-    implementation project(":DialogX:FileDialog")
-    implementation project(":DialogX:ShareDialog")
-
-    annotationProcessor 'com.github.bumptech.glide:compiler:4.12.0'
 }
 
 def addSigningProps(propsFilePath, signingConfig) {

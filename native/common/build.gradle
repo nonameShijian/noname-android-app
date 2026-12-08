@@ -1,0 +1,72 @@
+plugins {
+    id 'com.android.library'
+}
+
+android {
+    namespace "com.widget.noname.common"
+    // cordova-android 15.1 用 AGP 8.10.1：不支持 compileSdk { } 块（AGP 8.12 才引入），
+    // 也不支持 compileSdkMinorApiLevel。旧写法 compileSdkVersion 是最新可用表达。
+    compileSdkVersion 37
+
+    defaultConfig {
+        minSdkVersion 24
+        //noinspection ExpiredTargetSdkVersion
+        targetSdkVersion 35
+
+        testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
+        consumerProguardFiles "consumer-rules.pro"
+    }
+
+    buildTypes {
+        release {
+            minifyEnabled false
+            proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
+        }
+    }
+
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+}
+
+dependencies {
+    testImplementation 'junit:junit:4.13.2'
+    androidTestImplementation 'androidx.test.ext:junit:1.1.5'
+    androidTestImplementation 'androidx.test.espresso:espresso-core:3.5.1'
+
+    // implementation改成api可以共用
+    api 'androidx.appcompat:appcompat:1.7.0'
+    api 'com.google.android.material:material:1.13.0'
+    // mmkv 2.x 不支持x86了，需要换回1.3.x
+    api 'com.tencent:mmkv:2.2.4'
+    // api 'com.tencent:mmkv:1.3.14'
+
+    // ---- DialogX（DialogXUtil 依赖）----
+    // 与 FunctionLibrary 此前使用的同一份本地 aar，保证版本一致
+    api fileTree(dir: '../DialogX/libs', include: '*.aar')
+
+    // ---- markdown 渲染（DialogXUtil.setupMarkdownForMessage 依赖）----
+    api "io.noties.markwon:core:4.6.2"
+    // 图片加载插件
+    api "io.noties.markwon:image-glide:4.6.2"
+    // 代码高亮插件和语法库（Prism4j 语法定义已随 GrammarLocatorDef 迁到 :Common）
+    api('io.noties.markwon:syntax-highlight:4.6.2') {
+        exclude group: 'org.jetbrains', module: 'annotations-java5'
+    }
+    // 表格插件
+    api 'io.noties.markwon:ext-tables:4.6.2'
+    // HTML 插件
+    api 'io.noties.markwon:html:4.6.2'
+    // markwon image-glide 需要 Glide
+    api 'com.github.bumptech.glide:glide:4.12.0'
+
+    // ---- SAF 目录访问（StorageHelper 依赖）----
+    api "androidx.documentfile:documentfile:1.1.0"
+
+    // ---- Shizuku（ShizukuUtil 依赖）----
+    // 与 FunctionLibrary 之前使用的同一版本，避免两处版本漂移
+    def shizuku_version = '13.1.5'
+    api "dev.rikka.shizuku:api:$shizuku_version"
+    api "dev.rikka.shizuku:provider:$shizuku_version"
+}

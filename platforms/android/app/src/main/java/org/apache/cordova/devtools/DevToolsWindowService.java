@@ -19,6 +19,7 @@ import android.view.MotionEvent;
 import android.view.View;
 import android.view.ViewGroup;
 import android.view.WindowManager;
+import android.view.inputmethod.InputMethodManager;
 import android.view.inspector.WindowInspector;
 import android.webkit.MimeTypeMap;
 import android.webkit.WebChromeClient;
@@ -267,7 +268,7 @@ public class DevToolsWindowService extends Service {
             if (floatView!= null) {
                 removeFloatingWindow();
             }
-            floatView = (FrameLayout) inflater.inflate(R.layout.devtools_float, null);
+            floatView = (FocusableFrameLayout) inflater.inflate(R.layout.devtools_float, null);
 
             // 获取UI组件
             devtoolsWindow = floatView.findViewById(R.id.devtools_window);
@@ -293,6 +294,9 @@ public class DevToolsWindowService extends Service {
             // 添加到WindowManager
             windowManager.addView(floatView, params);
             Log.d(TAG, "悬浮窗添加成功");
+
+            // 安装焦点切换监听：点哪个窗口，哪个窗口获得输入焦点
+            setupFocusListeners();
 
         } catch (Exception e) {
             Log.e(TAG, "添加悬浮窗失败", e);
@@ -320,8 +324,10 @@ public class DevToolsWindowService extends Service {
                 WindowManager.LayoutParams.FLAG_WATCH_OUTSIDE_TOUCH |
                 WindowManager.LayoutParams.FLAG_HARDWARE_ACCELERATED;
 
-        // 移除 FLAG_NOT_FOCUSABLE，让窗口可以获取焦点
-        // 这样WebView才能接收输入事件和唤出输入法
+        // 默认不抢焦点：这样游戏（下面的窗口）能正常接收键盘输入和返回键，
+        // 不会被调试悬浮窗吃掉。用户手指点到调试窗口时才临时获取焦点
+        // （见 setWindowFocused），行为与桌面系统的多窗口一致。
+        flags |= WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE;
 
         // 如果是 Android 9.0+，添加额外的标志以改善触摸体验
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
@@ -329,6 +335,92 @@ public class DevToolsWindowService extends Service {
         }
 
         return flags;
+    }
+
+    /**
+     * 切换悬浮窗是否持有输入焦点。
+     *
+     * <p>抓焦点时必须同时清掉 {@code FLAG_NOT_FOCUSABLE} 和
+     * {@code FLAG_NOT_TOUCH_MODAL}，否则窗口收不到键盘事件；
+     * 放焦点时反过来，让下层窗口重新接管输入。
+     */
+    private void setWindowFocused(boolean focused) {
+        if (params == null || floatView == null) {
+            return;
+        }
+        boolean currentlyFocused = (params.flags & WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE) == 0;
+        if (currentlyFocused == focused) {
+            return;
+        }
+        if (focused) {
+            params.flags &= ~WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE;
+            // 保留 FLAG_NOT_TOUCH_MODAL：这样窗口外的触摸仍会传给下层游戏，
+            // 用户点游戏时系统会自然把焦点交还给游戏窗口。
+        }
+        else {
+            params.flags |= WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE;
+            hideKeyboard();
+        }
+        try {
+            windowManager.updateViewLayout(floatView, params);
+            if (focused) {
+                // 请求焦点：更新布局后主动让 WebView 抓取
+                floatView.requestFocus();
+                if (debugWebView != null) {
+                    debugWebView.requestFocus();
+                }
+            }
+        } catch (Exception e) {
+            Log.w(TAG, "更新窗口焦点失败", e);
+        }
+    }
+
+    /** 收起输入法，避免焦点切走后键盘还挂在屏幕上 */
+    private void hideKeyboard() {
+        try {
+            InputMethodManager imm = (InputMethodManager) getSystemService(Context.INPUT_METHOD_SERVICE);
+            if (imm != null && floatView != null) {
+                imm.hideSoftInputFromWindow(floatView.getWindowToken(), 0);
+            }
+        } catch (Exception ignored) {
+        }
+    }
+
+    /**
+     * 安装焦点切换监听，实现「点哪个窗口，哪个窗口获得焦点」。
+     *
+     * <p>悬浮窗默认带 {@code FLAG_NOT_FOCUSABLE}，不会抢走游戏窗口的焦点。
+     * 用户手指落在调试窗口上时才抓取焦点，这样：
+     * <ul>
+     *     <li>在调试窗口里点输入框 —— 键盘弹出，能正常打字；</li>
+     *     <li>点游戏区域 —— 焦点交还游戏，键盘收起，返回键也归游戏。</li>
+     * </ul>
+     */
+    private void setupFocusListeners() {
+        if (!(floatView instanceof FocusableFrameLayout)) {
+            Log.w(TAG, "根容器不是 FocusableFrameLayout，焦点切换不可用");
+            return;
+        }
+
+        // 重写 dispatchTouchEvent 才能在子控件消费事件之前拿到它。
+        // 调试器窗口里是一整块 WebView，OnTouchListener 永远等不到事件。
+        ((FocusableFrameLayout) floatView).setOnTouchDispatchListener(event -> {
+            switch (event.getActionMasked()) {
+                case MotionEvent.ACTION_DOWN:
+                    // 手指落在调试窗口上 —— 抓取焦点，这样才能打字
+                    setWindowFocused(true);
+                    break;
+                case MotionEvent.ACTION_OUTSIDE:
+                    // 点了窗口外的游戏区域 —— 交还焦点
+                    setWindowFocused(false);
+                    break;
+                default:
+                    break;
+            }
+            return false;
+        });
+
+        Log.d(TAG, "焦点切换监听已安装");
     }
 
     /**
@@ -511,7 +603,7 @@ public class DevToolsWindowService extends Service {
                         }
                         if (path.isEmpty()) path = "inspector.html";
                         AssetManager am = getAssets();
-                        InputStream is = am.open("devtools-frontend/" + path, AssetManager.ACCESS_STREAMING);
+                        InputStream is = com.widget.noname.devtools.DevToolsAssets.open(this, "devtools-frontend/" + path);
                         String mimeType = "text/html";
                         String extension = MimeTypeMap.getFileExtensionFromUrl(path);
                         if (extension != null) {

@@ -1,0 +1,95 @@
+// app 模块的定制内容。
+//
+// 由 config.xml 的
+//   <resource-file src="native/app-build-extras.gradle" target="app/build-extras.gradle" />
+// 在 `cordova prepare` 时复制到 platforms/android/app/build-extras.gradle，
+// 再由 cordova 生成的 app/build.gradle 自动 apply。
+//
+// 为什么需要它：
+//   platforms/ 是构建产物，`cordova platform add/remove` 会把 app/build.gradle
+//   整个重新生成。所有针对 :app 的定制都必须放在这里，否则重建后丢失。
+//
+// 时机说明：
+//   本文件在 app/build.gradle 的第 120 行左右被 apply，早于 `android { }` 块，
+//   所以**不能在顶层直接写 android { ... }**。需要改动 android 配置的，
+//   统一放进文件末尾的 postBuildExtras 回调（它在脚本最后执行）。
+
+// ---------------------------------------------------------------------------
+// 1. 依赖注入
+// ---------------------------------------------------------------------------
+// cordova 生成的 app/build.gradle 里已有 `dependencies { ... }`，
+// 这里追加自定义模块依赖。Gradle 允许在任意时刻向 dependencies 追加。
+dependencies {
+    // 本项目自有的 Android 模块（源码在 native/ 下，由 settings-extras.gradle 注册）
+    implementation project(':Common')
+    implementation project(':FunctionLibrary')
+    implementation project(':FunctionServer')
+    implementation project(':NonameUI')
+    implementation project(':FunctionVersion')
+    implementation project(':FunctionGameShell')
+    implementation project(':FunctionSettings')
+    implementation project(':FunctionImport')
+    implementation project(':FunctionTheme')
+    // implementation project(':native-lib')   // native-lib 通过 FunctionLibrary 的 aar 引入
+
+    implementation project(':DialogX:FileDialog')
+    implementation project(':DialogX:ShareDialog')
+
+    // 随包的本地 jar（zip4j 等）
+    implementation fileTree(dir: '../../native/thirdparty-libs', include: '*.jar')
+
+    // Glide 的注解处理器：MyAppGlideModule 在 FunctionLibrary 中，需要在此启用
+    annotationProcessor 'com.github.bumptech.glide:compiler:4.12.0'
+}
+
+// ---------------------------------------------------------------------------
+// 2. android {} 配置（必须在 postBuildExtras 里做）
+// ---------------------------------------------------------------------------
+ext.postBuildExtras = {
+
+    android {
+        // 编译 SDK 固定 37：
+        //   native/ 下 12 个模块统一用 compileSdkVersion 37，AGP 要求
+        //   :app 的 compileSdk >= 任一依赖库的 compileSdk。
+        //   （不能用 cordova 默认的 36，否则构建失败）
+        compileSdkVersion 37
+
+        buildFeatures {
+            buildConfig true
+            dataBinding true
+            aidl true
+        }
+
+        defaultConfig {
+            // 原 app/build.gradle 中启用（当前模板已移除这两个开关）
+            renderscriptTargetApi = 21
+            renderscriptSupportModeEnabled true
+        }
+
+        // 关闭 lint 失败中断、apk 不压缩
+        lint {
+            abortOnError false
+        }
+        aaptOptions {
+            noCompress "apk"
+        }
+    }
+}
+
+// ---------------------------------------------------------------------------
+// 3. 插件附带的 gradle 脚本
+// ---------------------------------------------------------------------------
+// badge / local-notification 两个插件的手写 gradle 文件位于 platforms/android/
+// 下（由 cordova plugin 安装产生）。platform add 后若不存在则跳过，避免构建失败。
+def pluginGradleFiles = [
+        '../cordova-plugin-badge/noname-badge.gradle',
+        '../cordova-plugin-local-notification/noname-localnotification.gradle',
+]
+pluginGradleFiles.each { String rel ->
+    def f = file(rel)
+    if (f.exists()) {
+        apply from: f
+    } else {
+        logger.lifecycle("app-build-extras: 跳过不存在的插件脚本 ${rel}")
+    }
+}

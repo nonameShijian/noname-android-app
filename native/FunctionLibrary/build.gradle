@@ -1,0 +1,201 @@
+plugins {
+    id 'com.android.library'
+}
+
+android {
+    namespace 'com.widget.noname.function.functionlibrary'
+    // cordova-android 15.1 用 AGP 8.10.1：不支持 compileSdk { } 块（AGP 8.12 才引入），
+    // 也不支持 compileSdkMinorApiLevel。旧写法 compileSdkVersion 是最新可用表达。
+    compileSdkVersion 37
+
+    defaultConfig {
+        minSdk 24
+
+        testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
+        consumerProguardFiles "consumer-rules.pro"
+    }
+
+    buildTypes {
+        release {
+            minifyEnabled false
+            proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro', project(':app').file('proguard-rules.pro')
+        }
+    }
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+    buildFeatures {
+        //noinspection DataBindingWithoutKapt
+        dataBinding true
+        aidl true
+    }
+
+    // 主题文件清单生成到 res/raw，供运行期校验使用
+    sourceSets {
+        main {
+            res.srcDirs += "$buildDir/generated/themeManifest/res"
+        }
+    }
+}
+
+/**
+ * 扫描 FunctionTheme 的 assets/themes，生成一份「主题文件 -> 大小」的清单。
+ *
+ * 用途：应用每次启动时都会把内置主题释放到 files/theme_package，
+ * 以防用户篡改。原先的做法是无条件删除并重新复制，每次启动要
+ * 删/写约 20MB 文件。有了这份清单，启动时只需比对磁盘上文件的大小，
+ * 一致就跳过复制，不一致（被改过）才重新释放。
+ *
+ * 注意：清单里记的是打包时这些 asset 的原始大小，与运行期释放到
+ * 应用私有目录后的文件大小一一对应，因此可以直接比较 File.length()。
+ */
+def themeAssetsDir = file("../FunctionTheme/src/main/assets/themes")
+def themeManifestOutDir = file("$buildDir/generated/themeManifest/res/raw")
+
+tasks.register("generateThemeManifest") {
+    group = "build"
+    description = "生成主题文件清单，供启动时校验是否被篡改"
+    inputs.dir(themeAssetsDir)
+    outputs.dir(themeManifestOutDir)
+
+    doLast {
+        def root = themeAssetsDir
+        if (!root.exists()) {
+            logger.warn("themes 目录不存在，跳过清单生成: ${root}")
+            return
+        }
+        def entries = []
+        root.eachFileRecurse { f ->
+            if (f.isFile()) {
+                // 相对 themes 的路径，统一用 / 分隔，与运行期拼接保持一致
+                def rel = root.toPath().relativize(f.toPath()).toString().replace('\\', '/')
+                entries << [rel, f.length()]
+            }
+        }
+        entries.sort { a, b -> a[0] <=> b[0] }
+
+        // 生成 JSON：{ "版本": <文件数>, "文件": { "路径": 大小, ... } }
+        def sb = new StringBuilder()
+        sb.append('{"count":').append(entries.size()).append(',"files":{')
+        entries.eachWithIndex { e, i ->
+            if (i > 0) sb.append(',')
+            sb.append('"').append(e[0].replace('\\', '\\\\').replace('"', '\\"')).append('":').append(e[1])
+        }
+        sb.append('}}')
+
+        themeManifestOutDir.mkdirs()
+        def outFile = new File(themeManifestOutDir, "theme_manifest.json")
+        outFile.text = sb.toString()
+        logger.lifecycle("主题清单已生成: ${entries.size()} 个文件 -> ${outFile}")
+    }
+}
+
+// 确保所有消费 res/ 的任务都在清单生成之后执行。
+// 这里用 mustRunAfter + 通配匹配，覆盖 AGP 各版本内部任务
+// （mergeResources / processResources / packageResources / generateResources 等），
+// 避免逐个列举时漏掉某个任务导致构建失败。
+tasks.configureEach { t ->
+    if (t.name != "generateThemeManifest" &&
+            (t.name.toLowerCase().contains("resource") || t.name == "preBuild")) {
+        t.mustRunAfter("generateThemeManifest")
+    }
+}
+// 兜底：preBuild 一定先跑清单生成
+tasks.named("preBuild").configure {
+    dependsOn("generateThemeManifest")
+}
+
+dependencies {
+    testImplementation 'junit:junit:4.13.2'
+    androidTestImplementation 'androidx.test.ext:junit:1.1.5'
+    androidTestImplementation 'androidx.test.espresso:espresso-core:3.5.1'
+
+    // 第三方 jar（zip4j）已随模块迁到 native/thirdparty-libs，
+    // 不再引用 platforms/ 下的 app 模块（那是构建产物，会被 platform add 重建）。
+    implementation fileTree(dir: '../thirdparty-libs', include: '*.jar')
+
+    // native-lib 以预编译 aar 形式引入（公开仓库不含该模块源码）。
+    //
+    // 这里必须按 buildType 分别引用：native 层的 NATIVELIB_RELEASE_BUILD
+    // 由 native-lib 自己的 release / debug 变体决定，只有 release aar 里的
+    // so 才编入了正式包专用的强化校验（反调试等）。
+    // 若统一用 fileTree 无差别引入，release 构建会拿到 debug aar，
+    // 反调试等于没启用——且不会有任何报错，很难发现。
+    debugApi files('./src/main/libs/native-lib-debug.aar')
+    releaseApi files('./src/main/libs/native-lib-release.aar')
+
+    // 引入了：
+    // appcompat:1.7.0
+    // material:1.13.0
+    // mmkv:2.2.4
+    api project(":Common")
+
+    // implementation project(":native-lib")
+    implementation project(":NonameUI")
+    implementation project(":CordovaLib")
+    api project(":WebViewUpgrade")
+    // implementation project(":GenshinImpactStyle")
+
+    // implementation改成api可以共用
+    // DialogX
+    api fileTree(dir: '../DialogX/libs', include: '*.aar')
+    // var dialogx_version = "0.0.50"
+    // api("com.github.kongzue.DialogX:DialogX:${dialogx_version}")
+    // api("com.github.kongzue.DialogX:DialogXIOSStyle:${dialogx_version}")
+    // api("com.github.kongzue.DialogX:DialogXKongzueStyle:${dialogx_version}")
+    // api("com.github.kongzue.DialogX:DialogXMIUIStyle:${dialogx_version}")
+    // api("com.github.kongzue.DialogX:DialogXMaterialYou:${dialogx_version}")
+    // def dialogx_sample_version = "0.0.14"
+    // 分享选择对话框
+    // api("com.github.kongzue.DialogXSample:ShareDialog:${dialogx_sample_version}")
+
+    api "androidx.documentfile:documentfile:1.1.0"
+
+    api "androidx.webkit:webkit:1.12.1"
+    // implementation 'io.github.jonanorman.android.webviewup:core:0.1.0'
+    api 'com.android.support.constraint:constraint-layout:2.0.4'
+    api 'io.reactivex.rxjava3:rxandroid:3.0.2'
+    api 'io.reactivex.rxjava3:rxjava:3.1.12'
+    api "androidx.viewpager2:viewpager2:1.0.0"
+    api 'com.guolindev.permissionx:permissionx:1.8.1'
+    api 'org.java-websocket:Java-WebSocket:1.5.2'
+    // fastjson 2.x不支持安卓7
+    // api 'com.alibaba:fastjson:2.0.21.android'
+    api 'com.alibaba:fastjson:1.2.83'
+    api 'org.greenrobot:eventbus:3.3.1'
+
+    api 'com.github.bumptech.glide:glide:4.12.0'
+    api 'androidx.recyclerview:recyclerview:1.4.0'
+    // 其他模块需要单独声明
+    annotationProcessor 'com.github.bumptech.glide:compiler:4.12.0'
+
+    api 'com.squareup.okhttp3:okhttp:5.3.2'
+
+    // shizuku
+    def shizuku_version = '13.1.5'
+    api "dev.rikka.shizuku:api:$shizuku_version"
+    api "dev.rikka.shizuku:provider:$shizuku_version"
+
+    // 第三方 Android UI 调试工具
+    // api 'com.github.android-notes.SwissArmyKnife:saklib:4.0.6'
+
+    api 'com.github.omicronapps:7-Zip-JBinding-4Android:Release-16.02-2.03'
+
+    // markdown
+    api "io.noties.markwon:core:4.6.2"
+    // 图片加载插件
+    api "io.noties.markwon:image-glide:4.6.2"
+    // 代码高亮插件和语法库
+    // api 'io.noties.markwon:syntax-highlight:4.6.2'
+    api ('io.noties.markwon:syntax-highlight:4.6.2') {
+        exclude group: 'org.jetbrains', module: 'annotations-java5'
+    }
+    // 表格插件
+    api 'io.noties.markwon:ext-tables:4.6.2'
+    // HTML 插件
+    api 'io.noties.markwon:html:4.6.2'
+
+    // 悬浮窗
+    api 'com.github.kongxiaojun:EasyFloat:3.0.1'
+}

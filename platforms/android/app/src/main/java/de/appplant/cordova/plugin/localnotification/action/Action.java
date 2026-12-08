@@ -22,11 +22,18 @@
 package de.appplant.cordova.plugin.localnotification.action;
 
 import android.content.Context;
+import android.content.Intent;
+import android.os.Bundle;
+import android.os.Looper;
+import android.util.Log;
 import androidx.core.app.RemoteInput;
 
 import org.json.JSONArray;
 import org.json.JSONObject;
+import org.json.JSONException;
 
+import de.appplant.cordova.plugin.localnotification.LocalNotification;
+import de.appplant.cordova.plugin.localnotification.Notification;
 import de.appplant.cordova.plugin.localnotification.util.AssetUtil;
 
 /**
@@ -35,19 +42,16 @@ import de.appplant.cordova.plugin.localnotification.util.AssetUtil;
  * that it may be generated each time the notification is built. Necessary to
  * compensate for missing functionality in the support library.
  */
-public final class Action {
+public class Action {
+
+    private static final String TAG = "Action";
 
     // Key name for bundled extras
     public static final String EXTRA_ID = "NOTIFICATION_ACTION_ID";
 
-    // The id for the click action
-    public static final String CLICK_ACTION_ID = "click";
+    private Context context;
 
-    // The application context
-    private final Context context;
-
-    // The action spec
-    private final JSONObject actionOptionsJSON;
+    private JSONObject actionOptionsJSON;
 
     /**
      * Structure to encapsulate a named action that can be shown as part of
@@ -56,7 +60,7 @@ public final class Action {
      * @param context The application context.
      * @param actionOptionsJSON The action options.
      */
-    Action(Context context, JSONObject actionOptionsJSON) {
+    public Action(Context context, JSONObject actionOptionsJSON) {
         this.context = context;
         this.actionOptionsJSON = actionOptionsJSON;
     }
@@ -68,6 +72,10 @@ public final class Action {
         return actionOptionsJSON.optString("id", getTitle());
     }
 
+    public String getType() {
+        return actionOptionsJSON.optString("type", "button");
+    }
+
     /**
      * Gets the Title for the action.
      */
@@ -76,7 +84,9 @@ public final class Action {
     }
 
     /**
-     * Gets the icon for the action.
+     * Gets the icon for the action. Since Android 7 (Nougat) icons for actions
+     * are not shown anymore. They would only be used on Android Wear.
+     * See: https://android-developers.googleblog.com/2016/06/notifications-in-android-n.html
      */
     public int getIcon() {
         String iconPath = actionOptionsJSON.optString("icon");
@@ -91,18 +101,18 @@ public final class Action {
     }
 
     /**
-     * Gets the value of the launch flag.
+     * If the app shpould be launched when the action is clicked.
+     * Default is <code>false</code>.
      */
-    public boolean isLaunchingApp() {
+    public boolean isLaunch() {
         return actionOptionsJSON.optBoolean("launch", false);
     }
 
     /**
-     * Gets the type for the action.
+     * Returns true if the action is of type input.
      */
-    public boolean isWithInput() {
-        String type = actionOptionsJSON.optString("type");
-        return type.equals("input");
+    public boolean isInput() {
+        return getType().equals("input");
     }
 
     /**
@@ -138,4 +148,66 @@ public final class Action {
         return choices;
     }
 
+    public void handleClick(Intent intent, Notification notification) {
+        Log.d(TAG, "Handle action click, options=" + actionOptionsJSON);
+
+        // Fire action click event to JS
+        LocalNotification.fireEvent(
+            getId(),
+            notification,
+            // Get input data for action, if it is an input action
+            getRemoteInputData(intent));
+
+        // Clear notification from statusbar if it should not be ongoing
+        // This will also remove the notification from the SharedPreferences
+        // if it is the last one
+        if (!notification.getOptions().isAndroidOngoing()) {
+            // A clear does not work on notifications with input fields:
+            // https://stackoverflow.com/questions/54219914/cancel-notification-with-remoteinput-not-working
+            // Google recommends after a reply to update the notificiation without the input action:
+            // https://developer.android.com/develop/ui/views/notifications/build-notification#retrieve-user-reply
+            // We update the notification without actions and cancel it after a timeout
+            if (isInput()) {
+                try {
+                    notification.update(new JSONObject("{\"actions\": null}"));
+                    // Clear the notification after a delay, because the update needs a little bit time to complete
+                    // To be compatible with Android 7, this is done with a Handler
+                    // Since Android 8, this could be handled with the property androidTimeoutAfter
+                    new android.os.Handler(Looper.getMainLooper()).postDelayed(
+                        new Runnable() {
+                            public void run() {
+                                notification.clear();
+                            }
+                        }, 
+                    500);
+                } catch (JSONException e) {
+                    Log.e(TAG, "Failed to update notification", e);
+                }
+            } else {
+                notification.clear();
+            }
+        }
+
+        // Launch the app if required
+        if (isLaunch()) LocalNotification.launchApp(context);
+    }
+
+    /**
+     * Gets the input data for an action, if available.
+     * @param intent The received intent.
+     * @param actionId The action where to look for.
+     */
+    private JSONObject getRemoteInputData(Intent intent) {
+        Bundle remoteInput = RemoteInput.getResultsFromIntent(intent);
+        if (remoteInput == null) return null;
+
+        try {
+            JSONObject data = new JSONObject();
+            data.put("text", remoteInput.getCharSequence(getId()).toString());
+            return data;
+        } catch (JSONException jsonException) {
+            Log.e(TAG, "Failed to build remote input JSON", jsonException);
+            return null;
+        }
+    }
 }

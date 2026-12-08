@@ -88,13 +88,113 @@ public class Devtools extends CordovaPlugin {
     }
 
     private void openDebugPage() {
-        executor.execute(() -> {
-            try {
-                // 后台线程执行网络请求和JSON解析
-                String jsonStr = fetchJsonWithOkHttp();
-                if (jsonStr == null || jsonStr.isEmpty()) {
-                    throw new RuntimeException("Empty response from proxy");
+        // DevTools 前端资源已从 APK 移到在线下载。首次使用时需要先下载，
+        // 若此时直接打开调试窗口，用户只会看到一个空白页面，
+        // 所以这里先确保资源就绪：未就绪则显示下载进度，完成后再继续。
+        boolean ready = com.widget.noname.devtools.DevToolsAssets.isLocalReady(context);
+        if (!ready) {
+            downloadFrontendThenOpen();
+            return;
+        }
+        openDebugPageNow();
+    }
+
+    /** 下载 DevTools 前端并显示进度，完成后打开调试页 */
+    private void downloadFrontendThenOpen() {
+        cordova.getActivity().runOnUiThread(() -> {
+            // 用原生 ProgressDialog：DialogX 的 WaitDialog 在这种「后台线程回调关闭」
+            // 的场景下关不掉，会一直留在界面上。ProgressDialog 行为确定，
+            // 项目里 DecompressHelper / Notification 也在用它，风格一致。
+            final android.app.ProgressDialog dialog =
+                    new android.app.ProgressDialog(cordova.getActivity());
+            dialog.setTitle(cordova.getActivity().getString(
+                    com.widget.noname.function.functionlibrary.R.string.devtools_preparing));
+            dialog.setMessage(cordova.getActivity().getString(
+                    com.widget.noname.function.functionlibrary.R.string.devtools_preparing_message));
+            dialog.setCancelable(false);
+            dialog.setIndeterminate(false);
+            dialog.setProgressStyle(android.app.ProgressDialog.STYLE_HORIZONTAL);
+            dialog.setMax(100);
+            dialog.setProgress(0);
+            dialog.setOwnerActivity(cordova.getActivity());
+            dialog.show();
+
+            com.widget.noname.devtools.DevToolsDownloader.download(context,
+                    new com.widget.noname.devtools.DevToolsDownloader.Callback() {
+                        @Override
+                        public void onStart() {
+                            // 已由上面的 show 处理
+                        }
+
+                        @Override
+                        public void onProgress(int percent) {
+                            if (dialog.isShowing() && percent >= 0) {
+                                dialog.setProgress(percent);
+                            }
+                        }
+
+                        @Override
+                        public void onSuccess() {
+                            closeDialog(dialog);
+                            openDebugPageNow();
+                        }
+
+                        @Override
+                        public void onFailure(String reason) {
+                            closeDialog(dialog);
+                            cordova.getActivity().runOnUiThread(() ->
+                                    com.kongzue.dialogx.dialogs.MessageDialog.build()
+                                            .setTitle(com.widget.noname.function.functionlibrary.R.string.devtools_prepare_failed_title)
+                                            .setMessage(cordova.getActivity().getString(
+                                                    com.widget.noname.function.functionlibrary.R.string.devtools_prepare_failed_message,
+                                                    reason))
+                                            .setOkButton(android.R.string.ok)
+                                            .show());
+                        }
+                    });
+        });
+    }
+
+    /** 关闭进度框（回调来自后台线程，必须切回主线程关闭） */
+    private static void closeDialog(android.app.ProgressDialog dialog) {
+        try {
+            android.app.Activity owner = dialog.getOwnerActivity();
+            Runnable task = () -> {
+                try {
+                    if (dialog.isShowing()) {
+                        dialog.dismiss();
+                    }
+                } catch (Exception ignored) {
+                    // 界面已销毁时忽略
                 }
+            };
+            if (owner != null) {
+                owner.runOnUiThread(task);
+            }
+            else {
+                task.run();
+            }
+        } catch (Exception ignored) {
+            // 界面已销毁时忽略
+        }
+    }
+
+    private void openDebugPageNow() {
+        // 下载是独立线程，插件可能在下载期间被销毁（executor 已 shutdown）。
+        // 此时再往线程池提交任务会抛 RejectedExecutionException 直接崩溃，
+        // 所以这里必须挡一下——插件已销毁就直接放弃。
+        if (executor.isShutdown()) {
+            Log.i(TAG, "插件已销毁，放弃打开调试页");
+            return;
+        }
+        try {
+            executor.execute(() -> {
+                try {
+                    // 后台线程执行网络请求和JSON解析
+                    String jsonStr = fetchJsonWithOkHttp();
+                    if (jsonStr == null || jsonStr.isEmpty()) {
+                        throw new RuntimeException("Empty response from proxy");
+                    }
                 Log.e(TAG, "jsonStr: " + jsonStr);
                 JSONArray jsonArray = JSONArray.parseArray(jsonStr);
                 // webView.getUrl()需要ui线程
@@ -173,7 +273,11 @@ public class Devtools extends CordovaPlugin {
             } catch (Exception e) {
                 Log.e(TAG, "Failed to open debug page", e);
             }
-        });
+            });
+        } catch (java.util.concurrent.RejectedExecutionException e) {
+            // 与上面的 isShutdown 检查配合：极短的时间窗内仍可能被拒绝
+            Log.i(TAG, "线程池已终止，放弃打开调试页");
+        }
     }
 
     /**

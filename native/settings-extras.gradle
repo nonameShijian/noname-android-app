@@ -1,0 +1,52 @@
+// cordova-android 15.1 的 settings.gradle 末尾会 apply platforms/android/settings-extras.gradle：
+//   if (file("settings-extras.gradle").exists()) { apply from: "settings-extras.gradle" }
+//
+// 本文件是它的源文件（仓库根 native/settings-extras.gradle），
+// 由 hooks/after_prepare/inject_native_extras.js 复制到 platforms/android/。
+// 请只修改 native/ 下这一份，platforms/ 里的是副本。
+//
+// 本项目的自定义 Gradle 模块都在 native/ 下（不放在 platforms/android 里，
+// 因为 platforms/ 是构建产物，`cordova platform add/remove` 会整目录重建）。
+
+// 注意：本文件被复制到 platforms/android/ 后执行，
+// 所以 file(".") 是 platforms/android，仓库根在上一级的上一级。
+def nativeDir = file("../../native")
+
+// 注册一个顶层模块。dirName 是 native/ 下的目录名，moduleName 是 Gradle 项目名
+// （两者大小写不一致：目录是 common，项目名是 :Common，各 build.gradle 引用的是 :Common）。
+def registerModule = { String dirName, String moduleName = dirName ->
+    def target = new File(nativeDir, dirName)
+    if (target.exists()) {
+        include ":$moduleName"
+        project(":$moduleName").projectDir = target
+        logger.lifecycle("settings-extras: 已注册 :$moduleName -> ${target}")
+    } else {
+        logger.lifecycle("settings-extras: 跳过不存在的模块 :$moduleName (${target})")
+    }
+}
+
+registerModule('common', 'Common')
+registerModule('NonameUI')
+registerModule('FunctionServer')
+registerModule('FunctionVersion')
+registerModule('FunctionGameShell')
+registerModule('FunctionLibrary')
+registerModule('FunctionImport')
+registerModule('FunctionSettings')
+registerModule('FunctionTheme')
+registerModule('WebViewUpgrade')
+registerModule('native-lib')
+
+// DialogX 是带子模块的目录，单独处理
+def dialogxDir = new File(nativeDir, 'Dialogx')
+if (dialogxDir.exists()) {
+    [':DialogX:FileDialog', ':DialogX:ShareDialog'].each { String path ->
+        String leaf = path.split(':').last()
+        def target = new File(dialogxDir, leaf)
+        if (target.exists()) {
+            include path
+            project(path).projectDir = target
+            logger.lifecycle("settings-extras: 已注册 ${path} -> ${target}")
+        }
+    }
+}

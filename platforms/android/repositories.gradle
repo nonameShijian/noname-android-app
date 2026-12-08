@@ -16,15 +16,29 @@
    under the License.
 */
 
+// 本文件是 platforms/android/repositories.gradle 的源文件，
+// 由 hooks/after_prepare/inject_native_extras.js 复制过去。
+// 请只修改 native/ 下这一份。
+//
+// 为什么需要覆盖 cordova 默认值：
+//   项目依赖 7-Zip-JBinding-4Android、EasyFloat 等 com.github.* 库，
+//   它们只存在于 jitpack。cordova 默认只有 google() + mavenCentral()，
+//   会导致 "Could not find com.github.omicronapps:7-Zip-JBinding-4Android"。
+
 ext.repos = {
+    // jitpack 必须放在最前面：com.github.* 依赖只存在于 jitpack，
+    // 若排在镜像仓库之后，镜像返回 404 后 Gradle 会直接判定依赖不存在而不再往下找。
+    // 用 content 限定只让 jitpack 处理 com.github.* 组，避免其它依赖被无谓地先发一次请求。
+    maven {
+        url 'https://jitpack.io'
+        content { includeGroupByRegex 'com\\.github\\..*' }
+    }
     maven { url 'https://maven.aliyun.com/repository/google' }
     maven { url 'https://maven.aliyun.com/repository/public' }
     maven { url 'https://maven.aliyun.com/repository/central' }
     maven { url 'https://repo.huaweicloud.com/repository/maven/' }
     maven { url 'https://maven.aliyun.com/repository/gradle-plugin' }
     maven { url 'https://mirrors.cloud.tencent.com/nexus/repository/maven-public/' }
-    maven { url 'https://jitpack.io' }
     google()
     mavenCentral()
-    jcenter()
 }

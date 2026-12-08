@@ -4,7 +4,7 @@ import android.content.Context;
 import android.os.Build;
 import android.os.ParcelFileDescriptor;
 
-import com.widget.noname.util.ShizukuUtil;
+import com.widget.noname.common.util.ShizukuUtil;
 import android.util.Log;
 import java.io.*;
 import java.net.*;
@@ -828,7 +828,11 @@ public class DevToolsProxy {
             return assetCache.get(assetPath);
         }
 
-        InputStream is = context.getAssets().open(assetPath);
+        // 优先读本地解压目录，assets 作为兜底（详见 DevToolsAssets）
+        InputStream is = com.widget.noname.devtools.DevToolsAssets.open(context, assetPath);
+        if (is == null) {
+            throw new java.io.FileNotFoundException("devtools asset not found: " + assetPath);
+        }
         byte[] content = readAllBytes(is);
         assetCache.put(assetPath, content);
         return content;

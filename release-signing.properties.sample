@@ -1,0 +1,15 @@
+# release 签名配置样例
+#
+# 用法：
+#   1. 复制本文件为仓库根目录下的 release-signing.properties（该文件已被 .gitignore 忽略）
+#   2. 填入你自己的 keystore 信息
+#   3. 之后 `cordova build android --release` 会自动读取（cordova 从 platforms/android 同级目录查找）
+#
+# 注意：release 用的 keystore 一旦用于发布，必须永久保存。换 keystore 等同于换包，
+#       Google Play 会拒绝更新，已安装的用户也无法覆盖安装。
+
+storeFile=/absolute/path/to/your-release-key.jks
+storePassword=你的keystore密码
+keyAlias=你的别名
+keyPassword=你的key密码
+storeType=jks

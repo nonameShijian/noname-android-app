@@ -1,0 +1,18 @@
+﻿<?xml version='1.0' encoding='utf-8'?>
+<plugin id="cordova-plugin-webview-filesystem-loader" version="1.0.0" xmlns="http://apache.org/cordova/ns/plugins/1.0" xmlns:android="http://schemas.android.com/apk/res/android">
+    <name>webview-filesystem-loader</name>
+    <engines>
+        <engine name="cordova-android" version=">=10.0.0" />
+    </engines>
+    <platform name="android">
+        <config-file target="res/xml/config.xml" parent="/*">
+            <feature name="WebViewFileSystemLoader" >
+                <param name="android-package" value="org.apache.cordova.webviewfilesystemloader.WebViewFileSystemLoader"/>
+                <param name="onload" value="true" />
+            </feature>
+        </config-file>
+        <source-file src="src/android/WebViewFileSystemLoader.java" target-dir="src/org/apache/cordova/webviewfilesystemloader" />
+        <preference name="ANDROIDX_WEBKIT_VERSION" default="1.12.1"/>
+        <framework src="androidx.webkit:webkit:$ANDROIDX_WEBKIT_VERSION" />
+    </platform>
+</plugin>

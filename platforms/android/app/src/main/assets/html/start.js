@@ -67,6 +67,10 @@
             try {
                 await this.jsReady();
                 await this.openDB();
+                // 通知原生层：app 已挂载、IndexedDB 已打开，可以安全调用 getExtensions 等方法了
+                if (window.jsBridge && typeof window.jsBridge.onJsReady === 'function') {
+                    window.jsBridge.onJsReady();
+                }
             } catch (err) {
                 console.error("Initialization failed:", err);
             }

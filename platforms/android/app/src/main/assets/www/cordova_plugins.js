@@ -289,7 +289,7 @@ cordova.define('cordova/plugin_list', function(require, exports, module) {
     "cordova-plugin-inappbrowser": "6.0.0",
     "cordova-plugin-insomnia": "4.3.0",
     "cordova-plugin-statusbar": "4.0.0",
-    "cordova-plugin-local-notification": "1.2.1-dev",
+    "cordova-plugin-local-notification": "1.2.4",
     "cordova-plugin-webview-filesystem-loader": "1.0.0"
   };
 });

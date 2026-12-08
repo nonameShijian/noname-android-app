@@ -602,7 +602,7 @@ public class AppFloatWindow {
                             path = "inspector.html";
                         }
 
-                        InputStream is = assetManager.open("devtools-frontend/" + path, AssetManager.ACCESS_STREAMING);
+                        InputStream is = com.widget.noname.devtools.DevToolsAssets.open(activity, "devtools-frontend/" + path);
                         String mimeType = "text/html";
                         String extension = MimeTypeMap.getFileExtensionFromUrl(path);
                         if (extension != null) {

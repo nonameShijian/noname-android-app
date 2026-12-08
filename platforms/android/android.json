@@ -5,6 +5,223 @@
   },
   "config_munge": {
     "files": {
+      "app/src/main/AndroidManifest.xml": {
+        "parents": {
+          "/*": [
+            {
+              "xml": "<manifest xmlns:tools=\"http://schemas.android.com/tools\" />",
+              "count": 1,
+              "mode": "merge",
+              "id": "config.xml",
+              "oldAttrib": {
+                "android:appCategory": "game",
+                "android:enableOnBackInvokedCallback": "true",
+                "android:hardwareAccelerated": "true",
+                "android:versionCode": "103001",
+                "android:versionName": "1.3.1",
+                "tools:targetApi": "tiramisu",
+                "xmlns:android": "http://schemas.android.com/apk/res/android",
+                "xmlns:tools": "http://schemas.android.com/tools"
+              }
+            }
+          ],
+          "/manifest": [
+            {
+              "xml": "<manifest android:appCategory=\"game\" android:enableOnBackInvokedCallback=\"true\" tools:targetApi=\"tiramisu\" />",
+              "count": 1,
+              "mode": "merge",
+              "id": "config.xml",
+              "oldAttrib": {
+                "android:appCategory": "game",
+                "android:enableOnBackInvokedCallback": "true",
+                "android:hardwareAccelerated": "true",
+                "android:versionCode": "103001",
+                "android:versionName": "1.3.1",
+                "tools:targetApi": "tiramisu",
+                "xmlns:android": "http://schemas.android.com/apk/res/android",
+                "xmlns:tools": "http://schemas.android.com/tools"
+              }
+            }
+          ],
+          "/manifest/application": [
+            {
+              "xml": "<application android:appComponentFactory=\".CustomAppComponentFactory\" android:hardwareAccelerated=\"true\" android:icon=\"@mipmap/ic_launcher\" android:label=\"@string/app_name\" android:name=\".MyApplication\" android:requestLegacyExternalStorage=\"true\" android:supportsRtl=\"true\" android:usesCleartextTraffic=\"true\" tools:ignore=\"AllowBackup\" tools:replace=\"android:appComponentFactory\" tools:targetApi=\"p\" />",
+              "count": 1,
+              "mode": "merge",
+              "id": "config.xml",
+              "oldAttrib": {
+                "android:appComponentFactory": ".CustomAppComponentFactory",
+                "android:hardwareAccelerated": "true",
+                "android:icon": "@mipmap/ic_launcher",
+                "android:label": "@string/app_name",
+                "android:name": ".MyApplication",
+                "android:requestLegacyExternalStorage": "true",
+                "android:supportsRtl": "true",
+                "android:usesCleartextTraffic": "true",
+                "tools:ignore": "AllowBackup",
+                "tools:replace": "android:appComponentFactory",
+                "tools:targetApi": "p"
+              }
+            }
+          ],
+          "/manifest/application/activity[@android:name='MainActivity']": [
+            {
+              "xml": "<activity android:screenOrientation=\"sensorLandscape\" android:theme=\"@style/ActivityThemeLunch\" />",
+              "count": 1,
+              "mode": "merge",
+              "id": "config.xml",
+              "oldAttrib": {
+                "android:configChanges": "orientation|keyboardHidden|keyboard|screenSize|locale|smallestScreenSize|screenLayout|uiMode|navigation",
+                "android:exported": "true",
+                "android:label": "@string/activity_name",
+                "android:launchMode": "singleTask",
+                "android:name": "MainActivity",
+                "android:screenOrientation": "sensorLandscape",
+                "android:theme": "@style/ActivityThemeLunch",
+                "android:windowSoftInputMode": "adjustResize"
+              }
+            }
+          ]
+        }
+      },
+      "AndroidManifest.xml": {
+        "parents": {
+          "/*": [
+            {
+              "xml": "<supports-screens android:anyDensity=\"true\" android:largeScreens=\"true\" android:normalScreens=\"true\" android:resizeable=\"true\" android:smallScreens=\"true\" android:xlargeScreens=\"true\" />",
+              "count": 72
+            },
+            {
+              "xml": "<uses-permission android:name=\"android.permission.ACCESS_NETWORK_STATE\" tools:ignore=\"ManifestOrder\" />",
+              "count": 72
+            },
+            {
+              "xml": "<uses-permission android:name=\"android.permission.ACCESS_WIFI_STATE\" />",
+              "count": 72
+            },
+            {
+              "xml": "<uses-permission android:name=\"android.permission.WAKE_LOCK\" />",
+              "count": 72
+            },
+            {
+              "xml": "<uses-permission android:name=\"android.permission.VIBRATE\" />",
+              "count": 72
+            },
+            {
+              "xml": "<uses-permission android:maxSdkVersion=\"32\" android:name=\"android.permission.WRITE_EXTERNAL_STORAGE\" tools:ignore=\"ScopedStorage\" />",
+              "count": 72
+            },
+            {
+              "xml": "<uses-permission android:maxSdkVersion=\"32\" android:name=\"android.permission.READ_EXTERNAL_STORAGE\" />",
+              "count": 72
+            },
+            {
+              "xml": "<uses-permission android:name=\"android.permission.READ_MEDIA_IMAGES\" />",
+              "count": 72
+            },
+            {
+              "xml": "<uses-permission android:name=\"android.permission.READ_MEDIA_VIDEO\" />",
+              "count": 72
+            },
+            {
+              "xml": "<uses-permission android:name=\"android.permission.READ_MEDIA_AUDIO\" />",
+              "count": 72
+            },
+            {
+              "xml": "<uses-permission android:name=\"android.permission.POST_NOTIFICATIONS\" />",
+              "count": 72
+            },
+            {
+              "xml": "<uses-permission android:name=\"android.permission.FOREGROUND_SERVICE\" />",
+              "count": 72
+            },
+            {
+              "xml": "<uses-permission android:name=\"android.permission.FOREGROUND_SERVICE_DATA_SYNC\" />",
+              "count": 72
+            },
+            {
+              "xml": "<uses-permission android:name=\"android.permission.FOREGROUND_SERVICE_SPECIAL_USE\" />",
+              "count": 72
+            },
+            {
+              "xml": "<uses-permission android:name=\"android.permission.REQUEST_INSTALL_PACKAGES\" />",
+              "count": 72
+            },
+            {
+              "xml": "<uses-permission android:name=\"android.permission.SYSTEM_ALERT_WINDOW\" />",
+              "count": 72
+            }
+          ],
+          "/manifest/application": [
+            {
+              "xml": "<activity android:exported=\"true\" android:launchMode=\"singleTop\" android:name=\".LaunchActivity\" android:screenOrientation=\"sensorLandscape\" android:theme=\"@style/ActivityThemeLunch\" tools:ignore=\"LockedOrientationActivity\"><intent-filter><action android:name=\"android.intent.action.VIEW\" /><category android:name=\"android.intent.category.DEFAULT\" /></intent-filter><intent-filter><action android:name=\"android.intent.action.VIEW\" /><category android:name=\"android.intent.category.DEFAULT\" /><data android:scheme=\"content\" /><data android:host=\"*\" /><data android:mimeType=\"application/zip\" /><data android:mimeType=\"application/7z\" /><data android:mimeType=\"application/x-7z-compressed\" /><data android:mimeType=\"application/x-tar\" /><data android:mimeType=\"application/rar\" /><data android:mimeType=\"application/x-rar-compressed\" /></intent-filter></activity>",
+              "count": 72
+            },
+            {
+              "xml": "<provider android:authorities=\"${applicationId}.fileprovider\" android:exported=\"false\" android:grantUriPermissions=\"true\" android:name=\".NonameFileProvider\"><meta-data android:name=\"android.support.FILE_PROVIDER_PATHS\" android:resource=\"@xml/file_paths\" /></provider>",
+              "count": 72
+            },
+            {
+              "xml": "<meta-data android:name=\"android.max_aspect\" android:value=\"2.2\" />",
+              "count": 72
+            },
+            {
+              "xml": "<activity android:exported=\"true\" android:icon=\"@mipmap/ic_launcher\" android:name=\".SplashScreenActivity\" android:screenOrientation=\"sensorLandscape\" android:theme=\"@style/ActivityThemeLunch\"><intent-filter><action android:name=\"android.intent.action.MAIN\" /><category android:name=\"android.intent.category.LAUNCHER\" /></intent-filter></activity>",
+              "count": 72
+            },
+            {
+              "xml": "<activity android:enabled=\"false\" android:exported=\"true\" android:icon=\"@mipmap/ic_noname_plus_launcher\" android:name=\".SplashScreenPlusActivity\" android:screenOrientation=\"sensorLandscape\" android:theme=\"@style/ActivityThemeLunch\"><intent-filter><action android:name=\"android.intent.action.MAIN\" /><category android:name=\"android.intent.category.LAUNCHER\" /></intent-filter></activity>",
+              "count": 72
+            },
+            {
+              "xml": "<activity android:enabled=\"false\" android:exported=\"true\" android:icon=\"@mipmap/ic_launcher_xiaowu\" android:name=\".SplashScreenXiaoWuActivity\" android:screenOrientation=\"sensorLandscape\" android:theme=\"@style/ActivityThemeLunch\"><intent-filter><action android:name=\"android.intent.action.MAIN\" /><category android:name=\"android.intent.category.LAUNCHER\" /></intent-filter></activity>",
+              "count": 72
+            },
+            {
+              "xml": "<activity android:enabled=\"false\" android:exported=\"true\" android:icon=\"@mipmap/ic_launcher_jiaozhu\" android:name=\".SplashScreenJiaoZhuActivity\" android:screenOrientation=\"sensorLandscape\" android:theme=\"@style/ActivityThemeLunch\"><intent-filter><action android:name=\"android.intent.action.MAIN\" /><category android:name=\"android.intent.category.LAUNCHER\" /></intent-filter></activity>",
+              "count": 72
+            },
+            {
+              "xml": "<service android:enabled=\"true\" android:exported=\"false\" android:foregroundServiceType=\"specialUse\" android:name=\"org.apache.cordova.devtools.DevToolsWindowService\" android:permission=\"android.permission.FOREGROUND_SERVICE\" android:process=\":devtools\" />",
+              "count": 72
+            },
+            {
+              "xml": "<provider android:authorities=\"${applicationId}.localnotifications.provider\" android:exported=\"false\" android:grantUriPermissions=\"true\" android:name=\"de.appplant.cordova.plugin.localnotification.util.PluginFileProvider\"><meta-data android:name=\"android.support.FILE_PROVIDER_PATHS\" android:resource=\"@xml/shared_files_provider_paths\" /></provider>",
+              "count": 1
+            },
+            {
+              "xml": "<activity android:excludeFromRecents=\"true\" android:launchMode=\"singleTask\" android:name=\"de.appplant.cordova.plugin.localnotification.ClickActivity\" android:taskAffinity=\"\" />",
+              "count": 1
+            },
+            {
+              "xml": "<receiver android:exported=\"false\" android:name=\"de.appplant.cordova.plugin.localnotification.receiver.TriggerReceiver\" />",
+              "count": 1
+            },
+            {
+              "xml": "<receiver android:exported=\"false\" android:name=\"de.appplant.cordova.plugin.localnotification.receiver.ClearReceiver\" />",
+              "count": 1
+            },
+            {
+              "xml": "<receiver android:exported=\"false\" android:name=\"de.appplant.cordova.plugin.localnotification.receiver.RestoreReceiver\"><intent-filter><action android:name=\"android.intent.action.BOOT_COMPLETED\" /><action android:name=\"android.intent.action.MY_PACKAGE_REPLACED\" /><action android:name=\"android.app.action.SCHEDULE_EXACT_ALARM_PERMISSION_STATE_CHANGED\" /></intent-filter></receiver>",
+              "count": 1
+            }
+          ],
+          "/manifest": [
+            {
+              "xml": "<uses-permission android:name=\"android.permission.RECEIVE_BOOT_COMPLETED\" />",
+              "count": 1
+            },
+            {
+              "xml": "<uses-permission android:name=\"android.permission.WAKE_LOCK\" />",
+              "count": 1
+            },
+            {
+              "xml": "<uses-permission android:name=\"android.permission.POST_NOTIFICATIONS\" />",
+              "count": 1
+            }
+          ]
+        }
+      },
       "res/xml/config.xml": {
         "parents": {
           "/*": [
@@ -57,7 +274,7 @@
               "count": 1
             },
             {
-              "xml": "<feature name=\"WebviewFilesystemLoader\"><param name=\"android-package\" value=\"org.apache.cordova.webviewfilesystemloader.WebviewFilesystemLoader\" /><param name=\"onload\" value=\"true\" /></feature>",
+              "xml": "<feature name=\"WebViewFileSystemLoader\"><param name=\"android-package\" value=\"org.apache.cordova.webviewfilesystemloader.WebViewFileSystemLoader\" /><param name=\"onload\" value=\"true\" /></feature>",
               "count": 1
             }
           ]
@@ -72,46 +289,6 @@
             },
             {
               "xml": "<preference name=\"GradlePluginKotlinEnabled\" value=\"true\" />",
-              "count": 1
-            }
-          ]
-        }
-      },
-      "AndroidManifest.xml": {
-        "parents": {
-          "/manifest/application": [
-            {
-              "xml": "<provider android:authorities=\"${applicationId}.localnotifications.provider\" android:exported=\"false\" android:grantUriPermissions=\"true\" android:name=\"de.appplant.cordova.plugin.localnotification.util.PluginFileProvider\"><meta-data android:name=\"android.support.FILE_PROVIDER_PATHS\" android:resource=\"@xml/shared_files_provider_paths\" /></provider>",
-              "count": 1
-            },
-            {
-              "xml": "<activity android:excludeFromRecents=\"true\" android:exported=\"false\" android:name=\"de.appplant.cordova.plugin.localnotification.NotificationClickActivity\" android:taskAffinity=\"\" />",
-              "count": 1
-            },
-            {
-              "xml": "<receiver android:exported=\"false\" android:name=\"de.appplant.cordova.plugin.localnotification.receiver.TriggerReceiver\" />",
-              "count": 1
-            },
-            {
-              "xml": "<receiver android:exported=\"false\" android:name=\"de.appplant.cordova.plugin.localnotification.receiver.ClearReceiver\" />",
-              "count": 1
-            },
-            {
-              "xml": "<receiver android:exported=\"false\" android:name=\"de.appplant.cordova.plugin.localnotification.receiver.RestoreReceiver\"><intent-filter><action android:name=\"android.intent.action.BOOT_COMPLETED\" /><action android:name=\"android.intent.action.MY_PACKAGE_REPLACED\" /><action android:name=\"android.app.action.SCHEDULE_EXACT_ALARM_PERMISSION_STATE_CHANGED\" /></intent-filter></receiver>",
-              "count": 1
-            }
-          ],
-          "/manifest": [
-            {
-              "xml": "<uses-permission android:name=\"android.permission.RECEIVE_BOOT_COMPLETED\" />",
-              "count": 1
-            },
-            {
-              "xml": "<uses-permission android:name=\"android.permission.WAKE_LOCK\" />",
-              "count": 1
-            },
-            {
-              "xml": "<uses-permission android:name=\"android.permission.POST_NOTIFICATIONS\" />",
               "count": 1
             }
           ]
@@ -451,7 +628,7 @@
     "cordova-plugin-inappbrowser": "6.0.0",
     "cordova-plugin-insomnia": "4.3.0",
     "cordova-plugin-statusbar": "4.0.0",
-    "cordova-plugin-local-notification": "1.2.1-dev",
+    "cordova-plugin-local-notification": "1.2.4",
     "cordova-plugin-webview-filesystem-loader": "1.0.0"
   }
 }

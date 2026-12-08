@@ -1,7 +1,7 @@
 {
   "name": "com.widget.noname",
   "displayName": "无名杀",
-  "version": "1.3.0",
+  "version": "1.3.1",
   "description": "A sample Apache Cordova application that responds to the deviceready event.",
   "main": "index.js",
   "scripts": {
@@ -18,7 +18,7 @@
     "url": "https://github.com/nonameShijian/noname-android-app.git"
   },
   "devDependencies": {
-    "cordova-android": "^14.0.1",
+    "cordova-android": "^15.1.0",
     "cordova-plugin-android-permissions": "^1.1.5",
     "cordova-plugin-badge": "^0.8.9",
     "cordova-plugin-battery-status": "^2.0.3",

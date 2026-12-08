@@ -1,21 +1,62 @@
 <?xml version='1.0' encoding='utf-8'?>
-<widget id="com.widget.noname" version="1.3.0" xmlns="http://www.w3.org/ns/widgets" xmlns:cdv="http://cordova.apache.org/ns/1.0">
+<widget id="com.widget.noname" version="1.3.1" xmlns="http://www.w3.org/ns/widgets" xmlns:cdv="http://cordova.apache.org/ns/1.0" xmlns:android="http://schemas.android.com/apk/res/android" xmlns:tools="http://schemas.android.com/tools">
     <name>无名杀</name>
     <description>Sample Apache Cordova App</description>
     <author email="dev@cordova.apache.org" href="https://cordova.apache.org">
         Apache Cordova Team
     </author>
     <content src="index.html" />
-    <allow-intent href="http://*/*" />
-    <allow-intent href="https://*/*" />
+    <!--
+        链接跳转策略。
+
+        cordova 处理 WebView 内的跳转时分三步判断（见 CordovaWebViewImpl）：
+          1. shouldAllowNavigation(url) 为 true  → 在 WebView 内加载（返回 false）
+          2. shouldOpenExternalUrl(url) 为 true  → 交给外部应用（showWebPage）
+          3. 都不匹配                            → 阻断
+
+        这里必须提供 allow-navigation，否则游戏页面里重写过的 href
+        （普通 http/https 链接）会落进第 2 步被交给系统浏览器 ——
+        表现为「点链接跳出去用浏览器打开了」。
+
+        注意 allow-navigation 的优先级高于 allow-intent：一旦配了
+        allow-navigation http/https，再写 allow-intent http/https 也不会有
+        任何效果，因此这里不再重复声明 intent 规则。
+        需要交给系统处理的 scheme（tel:、mailto: 等）如将来用到，单独补
+        对应的 allow-intent。
+    -->
+    <allow-navigation href="http://*/*" />
+    <allow-navigation href="https://*/*" />
     <edit-config file="app/src/main/AndroidManifest.xml" mode="merge" target="/*">
         <manifest xmlns:tools="http://schemas.android.com/tools" />
     </edit-config>
-    <edit-config file="app/src/main/AndroidManifest.xml" mode="merge" target="/manifest/application">
-        <application android:hardwareAccelerated="true" android:icon="@mipmap/icon" android:label="@string/app_name" android:name=".MyApplication" android:requestLegacyExternalStorage="true" android:supportsRtl="true" android:usesCleartextTraffic="true" tools:ignore="AllowBackup" />
+    <!--
+        manifest 根节点属性（原版手工维护，缺失会导致行为变化）：
+          android:appCategory="game"                  应用分类为"游戏"（影响系统 UI/商店分类）
+          android:enableOnBackInvokedCallback="true"  启用 Android 13+ 预测性返回手势
+          tools:targetApi="tiramisu"                  抑制 manifest 合并的 API 级别警告
+    -->
+    <edit-config file="app/src/main/AndroidManifest.xml" mode="merge" target="/manifest">
+        <manifest android:appCategory="game" android:enableOnBackInvokedCallback="true" tools:targetApi="tiramisu" />
     </edit-config>
+    <edit-config file="app/src/main/AndroidManifest.xml" mode="merge" target="/manifest/application">
+        <application android:hardwareAccelerated="true" android:icon="@mipmap/ic_launcher" android:label="@string/app_name" android:name=".MyApplication" android:requestLegacyExternalStorage="true" android:supportsRtl="true" android:usesCleartextTraffic="true" android:appComponentFactory=".CustomAppComponentFactory" tools:ignore="AllowBackup" tools:replace="android:appComponentFactory" tools:targetApi="p" />
+    </edit-config>
+    <!--
+        MainActivity 是 Cordova WebView 宿主，没有图标、不应出现在桌面。
+        原版它的 intent-filter 是 ACTION_VIEW（非启动入口）；
+        cordova 模板默认生成 MAIN+LAUNCHER，会额外多出一个"无名杀"图标。
+        mode="merge" 只补属性，无法删除子节点，因此 intent-filter 的清理
+        在 hooks/after_prepare 里完成。
+
+        android:theme 覆盖为 ActivityThemeLunch：
+          MainActivity 是"从启动页跳进游戏"时才创建的，不是进程首个 Activity。
+          用 Cordova 的 Theme.App.SplashScreen 会让它在 Android 12+ 上
+          再闪一次系统启动屏（白底 + 图标），与自己的启动页体验冲突。
+          ActivityThemeLunch 在 values-v31 里已把所有 windowSplashScreen*
+          设为透明，等于彻底关闭系统启动屏。
+    -->
     <edit-config file="app/src/main/AndroidManifest.xml" mode="merge" target="/manifest/application/activity[@android:name='MainActivity']">
-        <activity android:screenOrientation="sensorLandscape" />
+        <activity android:screenOrientation="sensorLandscape" android:theme="@style/ActivityThemeLunch" />
     </edit-config>
     <config-file parent="/*" target="AndroidManifest.xml">
         <supports-screens android:anyDensity="true" android:largeScreens="true" android:normalScreens="true" android:resizeable="true" android:smallScreens="true" android:xlargeScreens="true" />
@@ -29,43 +70,215 @@
         <uses-permission android:name="android.permission.READ_MEDIA_VIDEO" />
         <uses-permission android:name="android.permission.READ_MEDIA_AUDIO" />
         <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+        <!--
+            以下 5 个权限原先只写死在手工维护的 AndroidManifest.xml 里，
+            从未进入 config.xml，导致 platform add 重建后丢失。
+            丢失后果：下载更新（前台服务）、应用内安装 APK、DevTools 悬浮窗全部失效。
+        -->
+        <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
+        <uses-permission android:name="android.permission.FOREGROUND_SERVICE_DATA_SYNC" />
+        <uses-permission android:name="android.permission.FOREGROUND_SERVICE_SPECIAL_USE" />
+        <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
+        <uses-permission android:name="android.permission.SYSTEM_ALERT_WINDOW" />
     </config-file>
     <config-file parent="/manifest/application" target="AndroidManifest.xml">
+        <!--
+            LaunchActivity 不是启动入口（真正的启动入口是 4 个 SplashScreenActivity，
+            用于动态换图标）。它只响应 VIEW intent：
+              1) 普通 VIEW          —— 被其它应用显式唤起
+              2) VIEW + 压缩包 mime —— 文件管理器"用无名杀打开"直接导入，
+                 支持 zip / 7z / x-7z-compressed / x-tar / rar / x-rar-compressed
+        -->
         <activity android:exported="true" android:launchMode="singleTop" android:name=".LaunchActivity" android:screenOrientation="sensorLandscape" android:theme="@style/ActivityThemeLunch" tools:ignore="LockedOrientationActivity">
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+            </intent-filter>
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <data android:scheme="content" />
+                <data android:host="*" />
+                <data android:mimeType="application/zip" />
+                <data android:mimeType="application/7z" />
+                <data android:mimeType="application/x-7z-compressed" />
+                <data android:mimeType="application/x-tar" />
+                <data android:mimeType="application/rar" />
+                <data android:mimeType="application/x-rar-compressed" />
+            </intent-filter>
+        </activity>
+        <!--
+            FileProvider：用于把应用私有目录的文件共享给其它应用 / ExoPlayer。
+
+            authority 必须是全小写 .fileprovider —— 代码里有 6 处在用
+            getPackageName() + ".fileprovider"：
+              · ThemeDetailDialog        （主题视频预览，ExoPlayer）
+              · LaunchActivity           （APK 安装）
+              · ImportViewPagerAdapter   （导入文件的分享，3 处）
+              · VersionControlFragment   （版本文件分享）
+
+            android:name 使用项目自定义的 NonameFileProvider（继承自
+            androidx.core.content.FileProvider），而不是直接用父类：
+            androidx.core.content.FileProvider 在同一进程内只能有一个实例，
+            而 cordova-plugin-file 已经注册了
+              ${applicationId}.cdv.core.file.provider（同一个类）。
+            两者共存时，后者的 authority 会覆盖前者，导致
+            FileProvider.getUriForFile() 抛 SecurityException，
+            主题视频预览、分享、安装 APK 全部失效。
+            换成独立子类即可彻底隔离。
+
+            file_paths.xml 已包含 files-path —— 主题视频位于
+            /data/data/<pkg>/files/theme_package/...（Context.getFilesDir()）。
+        -->
+        <provider android:authorities="${applicationId}.fileprovider" android:exported="false" android:grantUriPermissions="true" android:name=".NonameFileProvider">
+            <meta-data android:name="android.support.FILE_PROVIDER_PATHS" android:resource="@xml/file_paths" />
+        </provider>
+        <meta-data android:name="android.max_aspect" android:value="2.2" />
+        <!--
+            启动图标（动态换图标机制）。
+            原理：CustomService.handleAppIconChange 通过 setComponentEnabledSetting
+            启用/禁用 4 个 SplashScreen Activity，每个带不同的 android:icon，
+            从而实现"切换应用图标"。因此这 4 个 Activity 必须都声明为 LAUNCHER。
+
+            对应的数组见 FunctionLibrary/res/values/arrays.xml：
+              app_icon_values   = ic_launcher | ic_noname_plus_launcher |
+                                  ic_launcher_xiaowu | ic_launcher_jiaozhu
+              app_icon_activity = SplashScreenActivity | SplashScreenPlusActivity |
+                                  SplashScreenXiaoWuActivity | SplashScreenJiaoZhuActivity
+
+            默认只启用 ic_launcher 那一项，其余 enabled="false"。
+            原先这段只存在于手工维护的 manifest 里，重建后会丢失。
+        -->
+        <activity
+            android:name=".SplashScreenActivity"
+            android:exported="true"
+            android:icon="@mipmap/ic_launcher"
+            android:screenOrientation="sensorLandscape"
+            android:theme="@style/ActivityThemeLunch">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
-                <action android:name="android.intent.action.VIEW" />
-                <category android:name="android.intent.category.DEFAULT" />
-                <data android:host="*" android:mimeType="application/zip" android:scheme="content" />
-                <data android:host="*" android:mimeType="application/7z" android:scheme="content" />
             </intent-filter>
         </activity>
-        <provider android:authorities="${applicationId}.fileProvider" android:exported="false" android:grantUriPermissions="true" android:name="androidx.core.content.FileProvider">
-            <meta-data android:name="android.support.FILE_PROVIDER_PATHS" android:resource="@xml/opener_paths" />
-        </provider>
-        <meta-data android:name="android.max_aspect" android:value="2.2" />
+        <activity
+            android:name=".SplashScreenPlusActivity"
+            android:enabled="false"
+            android:exported="true"
+            android:icon="@mipmap/ic_noname_plus_launcher"
+            android:screenOrientation="sensorLandscape"
+            android:theme="@style/ActivityThemeLunch">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity>
+        <activity
+            android:name=".SplashScreenXiaoWuActivity"
+            android:enabled="false"
+            android:exported="true"
+            android:icon="@mipmap/ic_launcher_xiaowu"
+            android:screenOrientation="sensorLandscape"
+            android:theme="@style/ActivityThemeLunch">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity>
+        <activity
+            android:name=".SplashScreenJiaoZhuActivity"
+            android:enabled="false"
+            android:exported="true"
+            android:icon="@mipmap/ic_launcher_jiaozhu"
+            android:screenOrientation="sensorLandscape"
+            android:theme="@style/ActivityThemeLunch">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity>
+        <!--
+            DevTools 调试浮窗服务。
+            源码：native/app-custom/java/org/apache/cordova/devtools/
+            原先这段声明只存在于手工维护的 app/src/main/AndroidManifest.xml 里，
+            platform add 重建后会丢失，故移到此处由 cordova 生成。
+        -->
+        <service
+            android:name="org.apache.cordova.devtools.DevToolsWindowService"
+            android:enabled="true"
+            android:exported="false"
+            android:foregroundServiceType="specialUse"
+            android:permission="android.permission.FOREGROUND_SERVICE"
+            android:process=":devtools" />
     </config-file>
     <hook src="hooks/after_platform_add/copy_files.js" type="after_platform_add" />
+    <!--
+        :app 模块的定制（模块依赖、compileSdk 37、dataBinding 等）。
+        platforms/ 是构建产物，platform add 会重建 app/build.gradle，
+        所以定制通过 native/app-build-extras.gradle 注入（见下面的 hook）。
+
+        注意：项目级 config.xml 不支持 <resource-file>（那是插件专用标签），
+        因此用 after_prepare hook 复制。
+    -->
+    <hook src="hooks/after_prepare/inject_native_extras.js" type="after_prepare" />
     <preference name="loglevel" value="DEBUG" />
-    <preference name="android-versionCode" value="103000" />
-    <preference name="AndroidWindowSplashScreenAnimatedIcon" value="res/mipmap-xxxhdpi/icon.png" />
+    <preference name="android-versionCode" value="103001" />
+    <!--
+        不使用 Cordova 自带的启动屏。
+        本项目有自己的启动页（FunctionLibrary 的 SplashScreenActivity 系列，
+        播放 res/raw/splash_video*.mp4），并在 values-v31/values-v27 的
+        ActivityThemeLunch 里把 windowSplashScreen* 全部设为透明。
+
+        注意 AndroidWindowSplashScreenAnimatedIcon 的处理方式（cordova-android/lib/prepare.js
+        的 updateProjectSplashScreenImage）：
+          1. 用 fs.existsSync(value) 判断，路径相对于 **执行 cordova 的当前目录**（项目根）；
+          2. 找不到就回退成 cordova 默认的机器人图标，并打印
+             "value does not exist. Cordova's default will be used." 警告；
+          3. 只接受 .png / .xml。
+
+        因此这里给出的是相对项目根的路径，指向 hook 注入到平台里的
+        1x1 全透明 PNG（画面上等同于没有图标）。
+        hooks/after_prepare/inject_native_extras.js 会保证该文件先就位。
+    -->
+    <preference name="AndroidWindowSplashScreenAnimatedIcon" value="platforms/android/app/src/main/res/drawable/splash_transparent.png" />
+    <preference name="AndroidWindowSplashScreenAnimationDuration" value="0" />
     <preference name="AutoHideSplashScreen" value="true" />
-    <preference name="FadeSplashScreen" value="true" />
-    <preference name="FadeSplashScreenDuration" value="100" />
-    <preference name="AndroidWindowSplashScreenAnimationDuration" value="500" />
-    <preference name="AndroidPostSplashScreenTheme" value="@style/Theme.AppCompat.NoActionBar" />
+    <preference name="FadeSplashScreen" value="false" />
+    <preference name="FadeSplashScreenDuration" value="0" />
+    <preference name="AndroidPostSplashScreenTheme" value="@style/ActivityThemeLunch" />
     <preference name="Fullscreen" value="true" />
     <preference name="Orientation" value="landscape" />
     <preference name="DisallowOverscroll" value="true" />
-    <preference name="StatusBarOverlaysWebView" value="true" />
+    <!--
+        StatusBarOverlaysWebView 在 cordova-android 15 已失效（edge-to-edge 由
+        AndroidEdgeToEdge 接管）。本项目需要在刘海屏上画质铺满，且不显示系统栏，
+        AndroidEdgeToEdge=false 保持兼容行为：系统栏按旧版方式布局，配合
+        Fullscreen=true 隐藏，布局不会延伸到刘海区（避免游戏 UI 被裁切）。
+    -->
+    <preference name="AndroidEdgeToEdge" value="false" />
     <preference name="AndroidPersistentFileLocation" value="Compatibility" />
     <preference name="AndroidInsecureFileModeEnabled" value="false" />
     <preference name="AndroidLaunchMode" value="singleTask" />
-    <preference name="android-targetSdkVersion" value="34" />
-    <preference name="android-compileSdkVersion" value="35" />
-    <preference name="android-buildToolsVersion" value="35.0.0" />
-    <preference name="GradleVersion" value="8.7" />
+    <!--
+        cordova-android 15.x 官方工具链：targetSdk 36 / compileSdk 36 /
+        buildTools 36.0.0 / Gradle 8.14.2 / AGP 8.10.1。
+        Gradle 与 AGP 交由平台默认值，不要再在本文件覆盖（见 cdv-gradle-config.json）。
+
+        注意：:app 实际编译用 compileSdkVersion 37（见 native/app-build-extras.gradle），
+        因为 native/ 下的模块统一用 37，AGP 要求 :app 不低于依赖库。
+        这里的 36 只是 cordova 生成工程时的默认值，会被 build-extras 覆盖。
+    -->
+    <preference name="android-targetSdkVersion" value="36" />
+    <preference name="android-compileSdkVersion" value="36" />
+    <preference name="android-buildToolsVersion" value="36.0.0" />
+    <!--
+        以下三项会写进 platforms/android/cdv-gradle-config.json，
+        而该文件由 cordova platform add 重新生成，所以必须在这里声明
+        （官方 prepare.js 的 configXmlToGradleMapping 支持这些 key）。
+        否则每次重建都会退回默认值：Java 11、Kotlin 插件关闭。
+    -->
+    <preference name="AndroidJavaSourceCompatibility" value="17" />
+    <preference name="AndroidJavaTargetCompatibility" value="17" />
+    <preference name="GradlePluginKotlinEnabled" value="true" />
     <preference name="scheme" value="https" />
     <preference name="hostname" value="localhost" />
 </widget>
