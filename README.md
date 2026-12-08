@@ -6,6 +6,41 @@
 
 程序开源代码：[https://github.com/nonameShijian/noname-android-app](https://github.com/nonameShijian/noname-android-app)，有任何程序上的问题可以到github上提 [issues](https://github.com/nonameShijian/noname-android-app/issues) 给我反馈。
 
+## 开源范围
+
+本仓库包含应用层与业务逻辑的完整源码。**签名验证相关的实现不开放源代码**，
+即 `native/native-lib/` 模块不在本仓库中。
+
+该模块以预编译产物 `native/FunctionLibrary/src/main/libs/native-lib-release.aar`
+随仓库提供，克隆后 **release 构建可以直接完成**。
+
+需要注意：**debug 构建无法直接完成** —— `debugApi` 依赖的
+`native-lib-debug.aar` 不在仓库中，需自行准备，或临时改为指向 release aar。
+
+只改 Java / Kotlin 层的代码不受影响，签名校验仍由预编译的 aar 提供。
+
+## 与无名杀的许可证关系
+
+无名杀（[libnoname/noname](https://github.com/libnoname/noname)）以 **GPLv3** 发布。
+
+**本应用不包含无名杀的网页代码，也不是它的衍生作品。**
+
+它是一个独立的 Android 应用，提供 WebView 容器、资源与版本管理、导入导出、
+主题、扩展管理等外围功能。游戏本体（`game/` 目录、角色与卡牌数据等）由用户
+自行导入，既不随 APK 分发，也不在本仓库中。
+
+本应用与无名杀之间只通过公开的数据接口交互：
+
+- 游戏页面里的 `localStorage` / `IndexedDB`（读取或写入配置项、扩展开关）；
+- 启动时在 URL 上附加查询参数（如导入扩展后传 `importExtensionName`）；
+- 通过 WebView 加载用户自己放进来的网页文件。
+
+这些都属于运行时的互操作，不构成对无名杀代码的修改、链接或再分发。
+因此本仓库的代码不受 GPLv3 约束。
+
+需要区分的是：**用户自行导入的无名杀游戏内容仍然受 GPLv3 约束**，
+使用、修改或再分发游戏本体时请遵守其许可证。
+
 ## 第三方组件与许可
 
 本项目使用的第三方组件、版本与对应许可证，详见
