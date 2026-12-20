@@ -54,6 +54,7 @@
     <string name="common_error_execute_command_failed_reason">Command execution failed:&#160;</string>
     <string name="common_error_folder_name_empty">Folder name cannot be empty</string>
     <string name="common_error_folder_name_invalid">Invalid folder name</string>
+    <string name="common_error_folder_name_reserved">This name is reserved by the system, please choose another one (devtools)</string>
     <string name="common_error_launch_game_failed">Auto-start game failed, please start manually</string>
     <string name="common_error_no_directory_selected">No directory selected</string>
     <string name="common_error_open_input_stream_failed">Cannot open source file input stream</string>

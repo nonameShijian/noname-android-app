@@ -364,7 +364,8 @@ public class LaunchActivity extends WebViewUpgradeAppCompatActivity implements V
 
         String GameRootPath = MMKV.defaultMMKV().getString(FileConstant.GAME_PATH_KEY, null);
         if (GameRootPath != null) {
-            com.widget.noname.util.GameFileSystemLoader.ensureInitialized(this, GameRootPath);
+            // 保持原有行为：LaunchActivity 每次创建都重新执行原生初始化（含签名/冲突检查）
+            com.widget.noname.util.GameFileSystemLoader.initialize(this, GameRootPath);
             if (Build.VERSION.SDK_INT < Build.VERSION_CODES.P) {
                 boolean needTip = getSharedPreferences(FileConstant.PREFS_NAME, MODE_PRIVATE)
                         .getBoolean("AndroidVersionPTip", false);

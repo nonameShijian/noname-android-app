@@ -56,6 +56,7 @@
     <string name="common_error_execute_command_failed_reason">执行命令失败:&#160;</string>
     <string name="common_error_folder_name_empty">文件夹名称不能为空</string>
     <string name="common_error_folder_name_invalid">非法文件夹名称</string>
+    <string name="common_error_folder_name_reserved">该名称被系统保留，请换一个名称（devtools）</string>
     <string name="common_error_launch_game_failed">自动启动游戏失败，请手动启动游戏</string>
     <string name="common_error_no_directory_selected">未选择目录</string>
     <string name="common_error_open_input_stream_failed">无法打开源文件输入流</string>

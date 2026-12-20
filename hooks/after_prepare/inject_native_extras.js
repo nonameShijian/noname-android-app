@@ -234,6 +234,42 @@ module.exports = function (context) {
         }
     }
 
+    // --- 确保 config.xml 保留自定义 Cordova 插件声明 ---
+    //
+    // platform add / prepare 会按根 config.xml 重新生成 app/src/main/res/xml/config.xml。
+    // 本项目的 Devtools（Shizuku Root 调试控制台）和 RenderProcessGone 两个插件不是
+    // npm 插件，只在 config.xml 里手工声明；重建后会丢失，表现为调试模式打开却完全不
+    // 出现 DevTools（也没有报错，因为插件根本没被 Cordova 加载）。
+    // 注意：native/FunctionLibrary/src/main/res/xml/config.xml 里的同名声明会被
+    // app 模块的同名资源覆盖，不能依赖它，必须在生成的 app config.xml 里补回。
+    const appConfigPath = path.join(appMain, 'res', 'xml', 'config.xml');
+    if (fs.existsSync(appConfigPath)) {
+        let xml = fs.readFileSync(appConfigPath, 'utf8');
+        const features = [
+            { name: 'Devtools', pkg: 'org.apache.cordova.devtools.Devtools' },
+            { name: 'RenderProcessGone', pkg: 'com.widget.noname.engine.RenderProcessGonePlugin' },
+        ];
+        let changed = false;
+        for (const f of features) {
+            if (xml.includes(`<feature name="${f.name}"`)) {
+                continue;
+            }
+            const block =
+                `    <feature name="${f.name}">\n` +
+                `        <param name="android-package" value="${f.pkg}" />\n` +
+                `        <param name="onload" value="true" />\n` +
+                `    </feature>\n`;
+            if (xml.includes('</widget>')) {
+                xml = xml.replace('</widget>', block + '</widget>');
+                changed = true;
+            }
+        }
+        if (changed) {
+            fs.writeFileSync(appConfigPath, xml);
+            console.log('[inject-native-extras] 已补回 config.xml 自定义 feature: Devtools / RenderProcessGone');
+        }
+    }
+
     return Promise.resolve();
 };
 

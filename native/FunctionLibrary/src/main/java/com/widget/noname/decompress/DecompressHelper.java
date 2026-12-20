@@ -488,6 +488,11 @@ public class DecompressHelper {
                         tip(R.string.common_error_folder_name_empty).iconError().show(fragmentActivity);
                         return true;
                     }
+                    // devtools 是 WebView 调试进程（:devtools）保留的数据目录后缀，不能作为游戏目录名
+                    if ("devtools".equalsIgnoreCase(folderName.trim())) {
+                        tip(R.string.common_error_folder_name_reserved).iconError().show(fragmentActivity);
+                        return true;
+                    }
                     File externalFilesDirs = fragmentActivity.getExternalFilesDir(null);
                     File targetDir = new File(externalFilesDirs, folderName);
 

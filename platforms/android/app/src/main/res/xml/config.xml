@@ -37,6 +37,20 @@
         <param name="android-package" value="org.apache.cordova.webviewfilesystemloader.WebViewFileSystemLoader" />
         <param name="onload" value="true" />
     </feature>
+    <!--
+        这两个是自定义 Cordova 插件，不是 npm 插件，必须在 app 的 config.xml 中手工声明。
+        重建 platforms/ 后如果丢失：Devtools 不加载，调试模式不会启动 DevTools 控制台且无报错；
+        RenderProcessGone 不加载，WebView 渲染进程崩溃无法处理。
+        after_prepare hook 会自动补回，但手工重建平台后仍请检查。
+    -->
+    <feature name="Devtools">
+        <param name="android-package" value="org.apache.cordova.devtools.Devtools" />
+        <param name="onload" value="true" />
+    </feature>
+    <feature name="RenderProcessGone">
+        <param name="android-package" value="com.widget.noname.engine.RenderProcessGonePlugin" />
+        <param name="onload" value="true" />
+    </feature>
     <feature name="Badge">
         <param name="android-package" value="de.appplant.cordova.plugin.badge.Badge" />
     </feature>

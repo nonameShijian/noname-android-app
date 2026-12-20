@@ -22,6 +22,10 @@ public final class GameFileSystemLoader {
     private GameFileSystemLoader() {
     }
 
+    /**
+     * 只在路径变化时调用原生初始化；供 MainActivity 在快捷方式 / 直接进入游戏时补一次。
+     * 正常流程 LaunchActivity 已经初始化过同一路径，这里会直接跳过。
+     */
     public static synchronized void ensureInitialized(@Nullable Context context,
                                                       @Nullable String gameDir) {
         if (context == null || gameDir == null || gameDir.isEmpty()) {
@@ -38,5 +42,19 @@ public final class GameFileSystemLoader {
             android.util.Log.e("GameFileSystemLoader",
                     "初始化 WebViewFileSystemLoader 失败: " + gameDir, t);
         }
+    }
+
+    /**
+     * 保持 LaunchActivity 原来的行为：每次创建都调用原生初始化
+     * （签名校验、冲突应用检查、setPrefix / setLoadAssets 都会重新执行）。
+     */
+    public static synchronized void initialize(@Nullable Context context,
+                                               @Nullable String gameDir) {
+        if (context == null || gameDir == null || gameDir.isEmpty()) {
+            return;
+        }
+        new com.widget.noname.nativelib.NativeLib()
+                .initializeWebViewFileSystemLoader(context, gameDir);
+        initializedPath = gameDir;
     }
 }
