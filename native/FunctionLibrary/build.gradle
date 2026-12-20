@@ -31,6 +31,14 @@ android {
         aidl true
     }
 
+    testOptions {
+        unitTests {
+            // ThemeSpec 是纯解析逻辑，但会打日志；android.util.Log 在 JVM 测试里
+            // 默认未实现，会让「日志 + 断言」的用例直接抛 RuntimeException
+            returnDefaultValues = true
+        }
+    }
+
     // 主题文件清单生成到 res/raw，供运行期校验使用
     sourceSets {
         main {
@@ -135,7 +143,6 @@ dependencies {
     implementation project(":NonameUI")
     implementation project(":CordovaLib")
     api project(":WebViewUpgrade")
-    // implementation project(":GenshinImpactStyle")
 
     // implementation改成api可以共用
     // DialogX
@@ -198,4 +205,7 @@ dependencies {
 
     // 悬浮窗
     api 'com.github.kongxiaojun:EasyFloat:3.0.1'
+
+    // 单元测试：ThemeSpec 的解析规则不依赖 Android 框架，可在 JVM 上直接跑
+    testImplementation 'junit:junit:4.13.2'
 }

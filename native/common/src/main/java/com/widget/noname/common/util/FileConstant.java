@@ -20,6 +20,9 @@ public interface FileConstant {
 
     String VERSION_LIST_KEY = "version_list_key";
 
+    /** 桌面快捷方式启动时传给启动页的版本目录（Intent extra） */
+    String SHORTCUT_EXTRA_GAME_PATH = "shortcut_game_path";
+
     String IP_LIST_KEY = "ip_list_key";
 
     String INIT_GAME = "init_game_key";

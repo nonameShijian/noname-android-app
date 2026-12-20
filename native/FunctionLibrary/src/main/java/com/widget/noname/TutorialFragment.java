@@ -34,6 +34,8 @@ public abstract class TutorialFragment extends Fragment {
     public void onViewCreated(@NonNull View view, @Nullable Bundle savedInstanceState) {
         super.onViewCreated(view, savedInstanceState);
         tutorialShown = isTutorialCompleted();
+        // 整页套主题：教程页原本没主题化，换深色主题会突兀
+        com.widget.noname.theme.ThemedStyler.applyPageTheme(view, requireContext(), false);
     }
 
     @Override

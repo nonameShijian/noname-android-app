@@ -102,7 +102,7 @@ public class SevenZipJBindingEngine extends BaseEngine {
                         if (importConfig.getPath().matches(".*\\$\\{[^}]+\\}.*")) {
                             // 获取json的内容
                             if (
-                                    (importConfig.getName().equals("主题包") && condition.endsWith("manifest.json") &&
+                                    (importConfig.getName().equals(DecompressManager.TYPE_THEME) && condition.endsWith("manifest.json") &&
                                     (condition.equals("manifest.json") || condition.endsWith("/manifest.json")))
                                         ||
                                     (condition.endsWith("info.json") && (condition.equals("info.json") || condition.endsWith("/info.json")))
@@ -180,7 +180,7 @@ public class SevenZipJBindingEngine extends BaseEngine {
 
     @Override
     public String getExtractPath(String basePath, ImportConfig importConfig) {
-        if (importConfig.getName().equals("无名杀·本体包")) {
+        if (importConfig.getName().equals(DecompressManager.TYPE_GAME_MAIN)) {
             return basePath;
         }
 
@@ -348,10 +348,11 @@ public class SevenZipJBindingEngine extends BaseEngine {
         public void setCompleted(long complete) throws SevenZipException {
             this.complete = complete;
             if (total > 0 && complete > 0) {
-                Log.e(TAG, "正在解压: " + complete + "/" + total);
                 int percent = (int) ((double) complete / total * 100);
                 if (percent != lastPercent) {
                     lastPercent = percent;
+                    // 只在百分比变化时打日志 / 回调，避免进度高频刷日志
+                    Log.d(TAG, "正在解压: " + complete + "/" + total);
                     callback.onProgress(percent);
                 }
             }

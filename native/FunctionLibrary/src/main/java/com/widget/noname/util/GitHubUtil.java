@@ -9,6 +9,8 @@ import android.content.Context;
 import android.content.Intent;
 import android.content.pm.PackageManager;
 import android.os.Build;
+import android.os.Handler;
+import android.os.Looper;
 import android.text.TextUtils;
 import android.util.Log;
 
@@ -43,6 +45,9 @@ import java.util.ArrayList;
 import java.util.Date;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
+import java.util.UUID;
+import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.TimeUnit;
 
 import okhttp3.Call;
@@ -393,39 +398,43 @@ public class GitHubUtil {
     }
 
     // ==================== 下载文件（带进度） ====================
-    public static void downloadFile(String url, File outputFile, DownloadFileListener listener) {
+
+    /** downloadId -> 对应的回调（一个下载任务只收到自己的事件，支持多任务同时下载） */
+    private static final Map<String, DownloadFileListener> downloadListeners = new ConcurrentHashMap<>();
+    private static boolean downloadObserverRegistered = false;
+
+    /**
+     * 开始一个下载任务。
+     *
+     * @return 本次下载任务的 id（多任务并发时用于区分事件）
+     */
+    public static String downloadFile(String url, File outputFile, DownloadFileListener listener) {
+        return downloadFile(url, outputFile, listener, UUID.randomUUID().toString());
+    }
+
+    /**
+     * 使用指定的 downloadId 开始下载（更新源可按自己的地址固定 id，便于界面识别
+     * 哪个源正在下载）。
+     */
+    public static String downloadFile(String url, File outputFile, DownloadFileListener listener,
+                                      String downloadId) {
         String acceleration = Settings.getGithubDownloadAcceleration();
         url = acceleration + url;
         final String finalUrl = url;
 
-        // 设置观察者
-        DownloadStatusManager.getInstance().downloadEvent.observe((AppCompatActivity) context, event -> {
-            if (event.type == DownloadStatusManager.DownloadEvent.Type.SUCCESS) {
-                listener.onSuccess(new File(event.data));
-            } else if (event.type == DownloadStatusManager.DownloadEvent.Type.FAILURE) {
-                listener.onFailure(new Exception(event.data));
-            } else if (event.type == DownloadStatusManager.DownloadEvent.Type.PROGRESS) {
-                try {
-                    String[] parts = event.data.split(",");
-                    if (parts.length != 2) {
-                        throw new IllegalArgumentException("Expected exactly two numbers separated by comma");
-                    }
-                    long first = Long.parseLong(parts[0].trim());
-                    long second = Long.parseLong(parts[1].trim());
-                    listener.onProgress(first, second);
-                } catch (NumberFormatException e) {
-                    Log.e("ParseError", "Invalid number format in: " + event.data, e);
-                } catch (IllegalArgumentException e) {
-                    Log.e("ParseError", "Invalid data format: " + event.data, e);
-                }
-            }
-        });
+        // 注册回调并按 downloadId 分发，不再为每次下载往 Activity 上叠加观察者
+        downloadListeners.put(downloadId, listener);
+        if (Looper.myLooper() == Looper.getMainLooper()) {
+            ensureDownloadObserver();
+        } else {
+            new Handler(Looper.getMainLooper()).post(GitHubUtil::ensureDownloadObserver);
+        }
 
         // 判断 Android 版本，只有 Android 13 (API 33) 及以上才需要动态请求通知权限
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
             // 检查是否已经有权限
             if (NotificationUtil.canSendNotifications(context, DownloadService.CHANNEL_ID)) {
-                DownloadService.start(context, finalUrl, outputFile.getAbsolutePath());
+                DownloadService.start(context, finalUrl, outputFile.getAbsolutePath(), downloadId);
             } else {
                 // 需要请求权限
                 PermissionX.init((AppCompatActivity) context)
@@ -448,7 +457,7 @@ public class GitHubUtil {
                             @Override
                             public void onResult(boolean allGranted, @NonNull List<String> grantedList, @NonNull List<String> deniedList) {
                                 // 无论是否授予权限，都开始下载（只是可能无法显示通知）
-                                DownloadService.start(context, finalUrl, outputFile.getAbsolutePath());
+                                DownloadService.start(context, finalUrl, outputFile.getAbsolutePath(), downloadId);
                                 // 跳转渠道授权
                                 if (!NotificationUtil.isNotificationChannelEnabled(context, DownloadService.CHANNEL_ID)){
                                     NotificationUtil.openNotificationChannelSettings(context, DownloadService.CHANNEL_ID);
@@ -458,12 +467,48 @@ public class GitHubUtil {
             }
         } else {
             // Android 13 以下版本不需要动态请求通知权限
-            DownloadService.start(context, finalUrl, outputFile.getAbsolutePath());
+            DownloadService.start(context, finalUrl, outputFile.getAbsolutePath(), downloadId);
             // 但还是提示跳转
             if (!NotificationUtil.canSendNotifications(context, DownloadService.CHANNEL_ID)) {
                 NotificationUtil.openNotificationChannelSettings(context, DownloadService.CHANNEL_ID);
             }
         }
+        return downloadId;
+    }
+
+    /** 全局只注册一次观察者，按 downloadId 分发给各自回调 */
+    private static synchronized void ensureDownloadObserver() {
+        if (downloadObserverRegistered) {
+            return;
+        }
+        DownloadStatusManager.getInstance().downloadEvent.observeForever(event -> {
+            DownloadFileListener listener = downloadListeners.get(event.downloadId);
+            if (listener == null) {
+                return;
+            }
+            if (event.type == DownloadStatusManager.DownloadEvent.Type.SUCCESS) {
+                downloadListeners.remove(event.downloadId, listener);
+                listener.onSuccess(new File(event.data));
+            } else if (event.type == DownloadStatusManager.DownloadEvent.Type.FAILURE) {
+                downloadListeners.remove(event.downloadId, listener);
+                listener.onFailure(new Exception(event.data));
+            } else if (event.type == DownloadStatusManager.DownloadEvent.Type.PROGRESS) {
+                try {
+                    String[] parts = event.data.split(",");
+                    if (parts.length != 2) {
+                        throw new IllegalArgumentException("Expected exactly two numbers separated by comma");
+                    }
+                    long first = Long.parseLong(parts[0].trim());
+                    long second = Long.parseLong(parts[1].trim());
+                    listener.onProgress(first, second);
+                } catch (NumberFormatException e) {
+                    Log.e("ParseError", "Invalid number format in: " + event.data, e);
+                } catch (IllegalArgumentException e) {
+                    Log.e("ParseError", "Invalid data format: " + event.data, e);
+                }
+            }
+        });
+        downloadObserverRegistered = true;
     }
 
     public static String[] parseGitHubRawUrl(String url) {

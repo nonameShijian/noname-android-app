@@ -45,6 +45,7 @@ import com.widget.noname.common.util.PagerHelper;
 import com.widget.noname.util.TabHelper;
 import com.widget.noname.function.functionversion.adapter.VersionControlViewPagerAdapter;
 import com.widget.noname.function.functionversion.subfragment.VersionControlFragment;
+import com.widget.noname.theme.ThemedStyler;
 
 import org.greenrobot.eventbus.EventBus;
 import org.greenrobot.eventbus.Subscribe;
@@ -76,6 +77,9 @@ public class FunctionVersion extends BaseFunction implements OnJsBridgeCallback 
         if (!EventBus.getDefault().isRegistered(this)) {
             EventBus.getDefault().register(this);
         }
+        // 把旧版本固定在桌面、仍指向 SplashScreenActivity 的快捷方式升级为直接进入游戏
+        com.widget.noname.function.functionversion.util.VersionShortcut
+                .upgradePinnedShortcuts(getContext());
     }
 
     @Override
@@ -90,12 +94,14 @@ public class FunctionVersion extends BaseFunction implements OnJsBridgeCallback 
         viewPager2 = view.findViewById(R.id.view_pager2);
         viewPager2.setOrientation(ViewPager2.ORIENTATION_HORIZONTAL);
         adapter = new VersionControlViewPagerAdapter((FragmentActivity) getContext());
-        adapter.addFragment(PagerHelper.SUB_FRAGMENT_ASSET);
+        adapter.addFragment(PagerHelper.SUB_FRAGMENT_UPDATE_SOURCE);
         adapter.addFragment(PagerHelper.SUB_FRAGMENT_VERSION);
         adapter.addFragment(PagerHelper.SUB_FRAGMENT_EXT_MANAGE);
         viewPager2.setAdapter(adapter);
 
         TabLayout tabLayout = view.findViewById(R.id.tab_layout);
+        // Tab 文字与指示器颜色跟随主题
+        ThemedStyler.tabs(tabLayout, getContext());
         new TabLayoutMediator(tabLayout, viewPager2, (tab, position) -> {
             tab.setText(getContext().getString(TAB_TITLES[position]));
             // Material 的 Tab 默认 textAllCaps=true，英文会被强制显示为大写
@@ -157,7 +163,7 @@ public class FunctionVersion extends BaseFunction implements OnJsBridgeCallback 
 
     /** tab 的显示标题，使用字符串资源以跟随系统语言 */
     private static final int[] TAB_TITLES = new int[]{
-            com.widget.noname.function.functionlibrary.R.string.tab_asset,
+            com.widget.noname.function.functionlibrary.R.string.tab_update_source,
             com.widget.noname.function.functionlibrary.R.string.tab_version,
             com.widget.noname.function.functionlibrary.R.string.tab_ext_manage,
     };

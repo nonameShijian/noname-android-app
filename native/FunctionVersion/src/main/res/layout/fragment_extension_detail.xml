@@ -16,7 +16,7 @@
             android:layout_height="wrap_content"
             android:textSize="24sp"
             android:textStyle="bold"
-            android:textColor="@android:color/black"
+            android:textColor="@color/dialog_input_text"
             android:gravity="center"
             android:padding="16dp"/>
 
@@ -40,14 +40,14 @@
                     android:text="@string/common_extension_info_author"
                     android:textSize="12sp"
                     android:textStyle="bold"
-                    android:textColor="@android:color/black"/>
+                    android:textColor="@color/dialog_input_text"/>
 
                 <TextView
                     android:id="@+id/tv_author"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:textSize="14sp"
-                    android:textColor="@android:color/black"
+                    android:textColor="@color/dialog_input_text"
                     android:layout_marginTop="4dp"/>
             </LinearLayout>
 
@@ -64,7 +64,7 @@
                     android:text="@string/common_extension_info_version"
                     android:textSize="12sp"
                     android:textStyle="bold"
-                    android:textColor="@android:color/black"/>
+                    android:textColor="@color/dialog_input_text"/>
 
                 <TextView
                     android:id="@+id/tv_version"
@@ -72,7 +72,7 @@
                     android:layout_height="wrap_content"
                     android:textSize="14sp"
                     android:layout_marginTop="4dp"
-                    android:textColor="@android:color/black"/>
+                    android:textColor="@color/dialog_input_text"/>
             </LinearLayout>
         </LinearLayout>
 
@@ -84,7 +84,7 @@
             android:text="@string/common_extension_info_intro"
             android:textSize="14sp"
             android:textStyle="bold"
-            android:textColor="@android:color/black"/>
+            android:textColor="@color/dialog_input_text"/>
 
         <TextView
             android:id="@+id/tv_intro"
@@ -92,7 +92,7 @@
             android:layout_height="wrap_content"
             android:layout_marginTop="8dp"
             android:textSize="14sp"
-            android:textColor="@android:color/black"
+            android:textColor="@color/dialog_input_text"
             android:lineSpacingExtra="4dp"/>
 
         <!-- 下载链接 -->
@@ -103,7 +103,7 @@
             android:text="@string/common_extension_info_download"
             android:textSize="14sp"
             android:textStyle="bold"
-            android:textColor="@android:color/black"/>
+            android:textColor="@color/dialog_input_text"/>
 
         <TextView
             android:id="@+id/tv_disk_url"
@@ -111,7 +111,7 @@
             android:layout_height="wrap_content"
             android:layout_marginTop="8dp"
             android:textSize="14sp"
-            android:textColor="@android:color/black"
+            android:textColor="@color/dialog_input_text"
             android:focusable="true"
             android:clickable="true"/>
 
@@ -123,7 +123,7 @@
             android:text="@string/common_extension_info_forum"
             android:textSize="14sp"
             android:textStyle="bold"
-            android:textColor="@android:color/black"/>
+            android:textColor="@color/dialog_input_text"/>
 
         <TextView
             android:id="@+id/tv_forum_url"
@@ -131,7 +131,7 @@
             android:layout_height="wrap_content"
             android:layout_marginTop="8dp"
             android:textSize="14sp"
-            android:textColor="@android:color/black"
+            android:textColor="@color/dialog_input_text"
             android:focusable="true"
             android:clickable="true"/>
 
@@ -143,7 +143,7 @@
             android:layout_marginTop="24dp"
             android:text="@string/common_action_delete"
             android:textAllCaps="false"
-            android:backgroundTint="#F44336"
+            android:backgroundTint="@color/theme_error"
             android:textColor="@android:color/white"/>
 
     </LinearLayout>

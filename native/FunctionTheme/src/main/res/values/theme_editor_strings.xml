@@ -1,0 +1,107 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="tab_theme_editor">编辑器</string>
+
+    <string name="theme_editor_save">保存</string>
+    <string name="theme_editor_revert">还原</string>
+    <string name="theme_editor_section_colors">配色</string>
+    <string name="theme_editor_section_shape">形状</string>
+    <string name="theme_editor_alpha">透明度</string>
+    <string name="theme_editor_lightness">明度</string>
+    <string name="theme_editor_section_typography">字号</string>
+    <string name="theme_editor_tab_info">信息</string>
+    <string name="theme_editor_tab_assets">资源</string>
+    <string name="theme_editor_tab_typography">字号</string>
+    <string name="theme_editor_tab_shape">形状</string>
+    <string name="theme_editor_tab_light">浅色</string>
+    <string name="theme_editor_tab_dark">深色</string>
+    <string name="theme_editor_section_meta">主题信息</string>
+    <string name="theme_editor_section_assets">资源</string>
+
+    <string name="theme_editor_meta_description">描述</string>
+    <string name="theme_editor_meta_author">作者</string>
+    <string name="theme_editor_meta_version">版本号</string>
+    <string name="theme_editor_meta_min_version">最低应用版本</string>
+    <string name="theme_editor_meta_min_version_hint">如 1.3.1，低于此版本时提示用户更新</string>
+
+    <string name="theme_editor_asset_font">字体文件</string>
+    <string name="theme_editor_asset_font_hint">主题使用的自定义字体（.ttf / .otf）</string>
+    <string name="theme_editor_asset_sounds">音效</string>
+    <string name="theme_editor_asset_sounds_hint">点击、成功、失败三种操作音。未设置时用应用内置音效</string>
+    <string name="theme_editor_asset_pick_font">选择字体</string>
+    <string name="theme_editor_asset_pick_audio">选择音效</string>
+    <string name="theme_editor_sound_try">试听</string>
+    <string name="theme_editor_sound_muted">手机处于静音模式，听不到音效</string>
+    <string name="theme_editor_sound_none">未设置（用内置）</string>
+
+    <string name="theme_editor_asset_background">背景图</string>
+    <string name="theme_editor_asset_icon">应用图标</string>
+    <string name="theme_editor_asset_splash">启动视频</string>
+    <string name="theme_editor_asset_preview">预览图</string>
+    <string name="theme_editor_asset_pick_image">选择图片</string>
+    <string name="theme_editor_asset_pick_video">选择视频</string>
+    <string name="theme_editor_asset_empty">未设置</string>
+    <string name="theme_editor_asset_imported">已导入：%1$s</string>
+    <string name="theme_editor_asset_import_failed">导入失败：%1$s</string>
+    <string name="theme_editor_saving">保存中…</string>
+
+    <!-- 各资源项的补充说明 -->
+    <string name="theme_editor_background_hint">显示在主界面背景，可传多张，按 0、1、2… 自动编号。删除后会自动重新编号，保证始终有 0.jpg</string>
+    <string name="theme_editor_icon_hint">选择应用图标（桌面上的图标）</string>
+    <string name="theme_editor_preview_hint">主题列表里展示的截图，可传多张</string>
+    <string name="theme_editor_splash_hint">应用启动时播放的视频，只能设置一个</string>
+    <string name="theme_editor_delete">删除</string>
+    <string name="theme_editor_deleted">已删除：%1$s</string>
+    <string name="theme_editor_active">使用中</string>
+    <string name="theme_editor_preview_video">启动视频预览</string>
+
+    <!-- 主题分享 -->
+    <string name="theme_export">分享这个主题</string>
+    <string name="theme_export_doing">正在打包…</string>
+    <string name="theme_export_done">已导出：%1$s</string>
+    <string name="theme_export_failed">导出失败：%1$s</string>
+    <string name="theme_export_share_title">分享主题</string>
+
+    <string name="theme_editor_editing">正在编辑：%1$s</string>
+    <string name="theme_editor_palette_light">浅色</string>
+    <string name="theme_editor_palette_dark">深色</string>
+
+    <string name="theme_editor_saved">已保存，重启后生效</string>
+    <string name="theme_editor_save_failed">保存失败：%1$s</string>
+    <string name="theme_editor_reverted">已还原到上次保存的内容</string>
+    <string name="theme_editor_not_theme_pack">当前主题不是可编辑的主题包，请先选择或导入一个主题</string>
+    <string name="theme_editor_customized_warning">保存后该主题将被标记为「用户定制」，应用更新时不会再覆盖它</string>
+    <string name="theme_editor_apply_now">立即应用</string>
+
+    <!-- 内置主题只读 + 新增主题 -->
+    <string name="theme_editor_builtin_readonly">内置主题不可修改（应用更新时会被覆盖）。想自定义请新增一个副本。</string>
+    <string name="theme_editor_duplicate">新增主题</string>
+    <string name="theme_editor_duplicate_from">基于「%1$s」新增</string>
+    <string name="theme_editor_duplicate_hint">给新主题起个名字</string>
+    <string name="theme_editor_apply_new_title">应用新主题</string>
+    <string name="theme_editor_apply_new_message">「%1$s」已创建。现在切换到它吗？</string>
+    <string name="theme_editor_apply_new_ok">立即应用</string>
+    <string name="theme_editor_apply_new_later">稍后</string>
+    <string name="theme_editor_applied">已应用：%1$s</string>
+    <string name="theme_editor_duplicate_done">已创建主题：%1$s</string>
+    <string name="theme_editor_duplicate_failed">新增失败：%1$s</string>
+    <string name="theme_editor_new_theme">新建主题</string>
+    <string name="theme_editor_new_blank_hint">从空白主题开始（只有默认配色）</string>
+
+    <!-- 颜色键的说明文字 -->
+    <string name="theme_color_primary">主色：按钮、选中态、强调元素</string>
+    <string name="theme_color_on_primary">主色上的文字</string>
+    <string name="theme_color_background">主题详情页底色（不是主界面背景）</string>
+    <string name="theme_color_surface">卡片与白底区域</string>
+    <string name="theme_color_surface_panel">浮在背景图上的半透明面板</string>
+    <string name="theme_color_on_surface">卡片上的主要文字</string>
+    <string name="theme_color_on_surface_dim">卡片上的次要文字</string>
+    <string name="theme_color_divider">分割线</string>
+    <string name="theme_color_on_panel">面板上的文字</string>
+    <string name="theme_color_on_panel_dim">面板上的次要文字</string>
+    <string name="theme_color_divider_on_panel">面板上的分割线（含标签栏底边）</string>
+    <string name="theme_color_on_surface_disabled">卡片上被禁用控件的文字</string>
+    <string name="theme_color_success">成功色：保存/导入成功的提示</string>
+    <string name="theme_color_warning">警告色</string>
+    <string name="theme_color_error">错误色：失败提示</string>
+</resources>

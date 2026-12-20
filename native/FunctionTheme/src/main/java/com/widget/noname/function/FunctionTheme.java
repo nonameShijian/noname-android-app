@@ -24,6 +24,7 @@ import com.widget.noname.function.functiontheme.R;
 import com.widget.noname.function.functiontheme.adapter.ThemeFragmentAdapter;
 import com.widget.noname.common.util.PagerHelper;
 import com.widget.noname.util.TabHelper;
+import com.widget.noname.theme.ThemedStyler;
 
 import org.greenrobot.eventbus.EventBus;
 import org.greenrobot.eventbus.Subscribe;
@@ -35,6 +36,7 @@ public class FunctionTheme extends BaseFunction {
     /** tab 标题：使用字符串资源，跟随系统语言 */
     private static final int[] TAB_TITLES = {
             com.widget.noname.function.functionlibrary.R.string.tab_theme_switch,
+            R.string.tab_theme_editor,
     };
 
     private ViewPager2 viewPager2 = null;
@@ -69,11 +71,14 @@ public class FunctionTheme extends BaseFunction {
         // 创建 FragmentStateAdapter
         ThemeFragmentAdapter adapter = new ThemeFragmentAdapter(activity);
         adapter.addFragment(PagerHelper.SUB_FRAGMENT_THEME_SWITCH);
+        adapter.addFragment(PagerHelper.SUB_FRAGMENT_THEME_EDITOR);
         viewPager2.setAdapter(adapter);
         // 切换：
         // viewPager2.setCurrentItem(int, boolean); // boolean表示是否启用滑动动画
 
         TabLayout tabLayout = view.findViewById(R.id.tab_layout);
+        // Tab 文字与指示器颜色跟随主题
+        ThemedStyler.tabs(tabLayout, activity);
         new TabLayoutMediator(tabLayout, viewPager2, (tab, position) -> {
             tab.setText(activity.getString(TAB_TITLES[position]));
             // Material 的 Tab 默认 textAllCaps=true，英文会被强制显示为大写

@@ -32,6 +32,15 @@ public class FileUtil {
 
     public static String getFileSize(File file) {
         long length = FileUtil.folderSize(file);
+
+        // 小于 1 MB 时按 KB 显示。
+        //
+        // 原来只有 MB / GB 两档，3 KB 的 demo 会被格式化成 "0 MB" ——
+        // 看起来像空目录，也看不出到底有没有内容。
+        if (length < MOD_K * (long) MOD_K) {
+            return (length / MOD_K) + " KB";
+        }
+
         float size = FileUtil.fileSizeToMb(length);
 
         String suffix = " MB";

@@ -23,7 +23,7 @@ public class CopyEngine extends BaseEngine {
 
     @Override
     public String getExtractPath(String basePath, ImportConfig importConfig) {
-        if (importConfig.getName().equals("无名杀·本体包")) {
+        if (importConfig.getName().equals(DecompressManager.TYPE_GAME_MAIN)) {
             return basePath;
         }
         else {

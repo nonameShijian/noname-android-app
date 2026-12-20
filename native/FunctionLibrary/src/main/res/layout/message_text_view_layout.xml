@@ -1,4 +1,11 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!--
+    联机页消息条目。
+
+    文字颜色、阴影不再写死：消息列表直接画在用户主题的背景图 / 半透明面板上，
+    白字黑阴影只在深色背景上成立。实际颜色由 MessageRecyclerAdapter 用
+    ContrastColors 按当前背景推导后设置；XML 里的值只是没有主题数据时的兜底。
+-->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent"
     android:layout_margin="1dp"
@@ -7,16 +14,20 @@
 
     <TextView
         android:id="@+id/message_date_text_view"
-        style="@style/normal_shadow_style"
         android:layout_width="wrap_content"
-        android:layout_height="wrap_content" />
+        android:layout_height="wrap_content"
+        android:textColor="#FFFFFF"
+        android:shadowColor="#80000000"
+        android:shadowRadius="8" />
 
     <TextView
-        style="@style/normal_shadow_style"
         android:id="@+id/message_text_view"
         android:layout_marginStart="10dp"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
-        android:textSize="16sp" />
+        android:textColor="#FFFFFF"
+        android:textSize="16sp"
+        android:shadowColor="#80000000"
+        android:shadowRadius="8" />
 
 </LinearLayout>

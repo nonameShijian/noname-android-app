@@ -1,9 +1,10 @@
 package com.widget.noname.function.functiontheme.dialog;
 
 import android.annotation.SuppressLint;
+import android.content.Intent;
+import androidx.annotation.Nullable;
 import android.content.Context;
 import android.content.pm.ApplicationInfo;
-import android.graphics.Color;
 import android.net.Uri;
 import android.os.Build;
 import android.os.Handler;
@@ -34,11 +35,13 @@ import com.google.android.material.tabs.TabLayout;
 import com.google.android.material.tabs.TabLayoutMediator;
 import com.kongzue.dialogx.dialogs.FullScreenDialog;
 import com.kongzue.dialogx.dialogs.MessageDialog;
+import com.kongzue.dialogx.dialogs.PopTip;
 import com.kongzue.dialogx.interfaces.OnBindView;
 import com.widget.noname.Settings;
 import com.widget.noname.function.functiontheme.R;
 import com.widget.noname.function.functiontheme.adapter.PreviewImageAdapter;
 import com.widget.noname.common.util.FileUtil;
+import com.widget.noname.theme.ThemedStyler;
 
 import java.io.File;
 import java.util.ArrayList;
@@ -94,6 +97,8 @@ public class ThemeDetailDialog {
         // 应用图标容器
         LinearLayout containerAppIcons = view.findViewById(R.id.container_app_icons);
 
+        applyThemeColors(view);
+
         // 设置主题名称
         tvThemeName.setText(themeName);
 
@@ -114,6 +119,121 @@ public class ThemeDetailDialog {
 
         // 设置按钮事件
         setupButtons(btnApply, themeName, dialog);
+
+        // 分享：导出为可导入的 zip
+        AppCompatButton btnExport = view.findViewById(R.id.btn_export);
+        setupExportButton(btnExport, themeName);
+    }
+
+    /**
+     * 「分享这个主题」：把主题目录打包成 zip，然后走系统分享。
+     *
+     * <p>包内结构与导入格式一致（manifest.json / assets/ / preview/ 平铺在根上），
+     * 对方拿到后直接「从SD卡导入主题」就能用。
+     */
+    private static void setupExportButton(@Nullable AppCompatButton btnExport,
+                                          @NonNull String themeName) {
+        if (btnExport == null) {
+            return;
+        }
+        Context context = btnExport.getContext();
+        ThemedStyler.primaryButton(btnExport, context);
+
+        btnExport.setOnClickListener(v -> {
+            if (!com.widget.noname.theme.ThemeExporter.canExport(context, themeName)) {
+                com.widget.noname.theme.SoundEffects.playError(context);
+                PopTip.tip(context.getString(R.string.theme_export_failed, "主题目录不完整"))
+                        .iconError().show();
+                return;
+            }
+            // 打包在主线程做：主题包最大也就几十 MB，且用户点了按钮就有预期。
+            // 放后台线程会让「正在打包」提示来不及显示就消失了。
+            try {
+                File cacheDir = new File(context.getCacheDir(), "theme_export");
+                if (!cacheDir.isDirectory() && !cacheDir.mkdirs()) {
+                    throw new java.io.IOException("无法创建缓存目录");
+                }
+                File out = new File(cacheDir,
+                        com.widget.noname.theme.ThemeExporter.defaultFileName(themeName));
+                com.widget.noname.theme.ThemeExporter.export(context, themeName, out);
+
+                PopTip.tip(context.getString(R.string.theme_export_done, out.getName()))
+                        .iconSuccess().show();
+                com.widget.noname.theme.SoundEffects.playSuccess(context);
+                shareFile(context, out);
+            } catch (Exception e) {
+                com.widget.noname.theme.SoundEffects.playError(context);
+                PopTip.tip(context.getString(R.string.theme_export_failed,
+                        String.valueOf(e.getMessage()))).iconError().show();
+            }
+        });
+    }
+
+    private static void shareFile(@NonNull Context context, @NonNull File file) {
+        try {
+            Uri uri = androidx.core.content.FileProvider.getUriForFile(
+                    context, context.getPackageName() + ".fileprovider", file);
+            Intent intent = new Intent(Intent.ACTION_SEND);
+            intent.setType("application/zip");
+            intent.putExtra(Intent.EXTRA_STREAM, uri);
+            intent.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
+            Intent chooser = Intent.createChooser(intent,
+                    context.getString(R.string.theme_export_share_title));
+            chooser.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+            context.startActivity(chooser);
+        } catch (Exception e) {
+            // 没有可分享的应用、或 FileProvider 没配好时，退回只提示路径
+            PopTip.tip("文件已保存到 " + file.getAbsolutePath()).show();
+        }
+    }
+
+    /**
+     * 按当前主题的取值给本页套色。
+     *
+     * <p>这是「阶段 3 全局元素」的第一个落地页：原来这个布局里有 9 处硬编码颜色
+     * （标题栏 #F5F5F5、信息区白底、#666666 的次要文字、#EEEEEE 的分割线…），
+     * 现在统一走 {@link com.widget.noname.theme.ThemedStyler}，主题换了这里就跟着变。
+     *
+     * <p>预览图 / 视频占位区保持中性灰，因为它们展示的是素材本身，不该被主题染色。
+     */
+    private static void applyThemeColors(View view) {
+        Context context = view.getContext();
+        ThemedStyler.background(view, context);
+        ThemedStyler.surface(view.findViewById(R.id.title_bar), context, 0f);
+        ThemedStyler.surface(view.findViewById(R.id.pane_theme_info), context, 0f);
+        ThemedStyler.divider(view.findViewById(R.id.divider_info), context);
+
+        // 主题字号：标题键用大号，其余正文用 body_size。
+        // 只在主题声明了对应键时才覆盖，否则保持布局里原本的 sp。
+        for (int id : new int[]{R.id.tv_detail_title, R.id.tv_theme_name}) {
+            ThemedStyler.textTitle(view.findViewById(id), context);
+        }
+        for (int id : new int[]{R.id.tv_description, R.id.tv_author, R.id.tv_version}) {
+            ThemedStyler.textBody(view.findViewById(id), context);
+        }
+        ThemedStyler.textButton(view.findViewById(R.id.btn_apply), context);
+
+        // 标题：详情标题 + 主题名 + 各分区标题
+        for (int id : new int[]{
+                R.id.tv_detail_title,
+                R.id.tv_theme_name,
+                R.id.header_description,
+                R.id.tv_header_background,
+                R.id.tv_header_icon,
+                R.id.tv_header_video}) {
+            ThemedStyler.textPrimary(view.findViewById(id), context);
+        }
+        // 次要文字：作者 / 描述 / 版本 / 大小 / 各分区说明 / 当前视频
+        for (int id : new int[]{
+                R.id.tv_author,
+                R.id.tv_description,
+                R.id.tv_version,
+                R.id.tv_size,
+                R.id.tv_hint_background,
+                R.id.tv_hint_icon,
+                R.id.tv_current_video}) {
+            ThemedStyler.textSecondary(view.findViewById(id), context);
+        }
     }
 
     private static void loadAllPreviewImages(ViewPager2 viewPager, TabLayout tabLayout,
@@ -173,7 +293,7 @@ public class ThemeDetailDialog {
                 TextView textView = new TextView(context);
                 textView.setText(String.valueOf(position + 1));
                 textView.setTextSize(24);
-                textView.setTextColor(Color.BLACK);
+                ThemedStyler.textSecondary(textView, context);
                 textView.setGravity(Gravity.CENTER);
 
                 // 设置到 tab
@@ -365,7 +485,7 @@ public class ThemeDetailDialog {
         fileNameView.setLayoutParams(textParams);
         fileNameView.setText(getShortFileName(backgroundFile.getName()));
         fileNameView.setTextSize(10);
-        fileNameView.setTextColor(Color.BLACK);
+        ThemedStyler.textSecondary(fileNameView, context);
         fileNameView.setMaxWidth(imageSize);
         fileNameView.setEllipsize(TextUtils.TruncateAt.END);
         fileNameView.setSingleLine(true);
@@ -595,7 +715,7 @@ public class ThemeDetailDialog {
         labelView.setLayoutParams(textParams);
         labelView.setText(context.getString(com.widget.noname.function.functionlibrary.R.string.theme_app_icon));
         labelView.setTextSize(12);
-        labelView.setTextColor(Color.BLACK);
+        ThemedStyler.textSecondary(labelView, context);
 
         iconContainer.addView(iconView);
         itemLayout.addView(iconContainer);
@@ -692,6 +812,12 @@ public class ThemeDetailDialog {
             }
 
             Settings.setCustomTheme(themeName);
+            // 主题解析层要立刻切到新主题，否则本次运行期内的取色/取字体还是旧主题
+            com.widget.noname.theme.ThemeResolver.reload(btnApply.getContext());
+            // 对话框样式若跟随主题，也要立刻换成新主题的 dialogx 段
+            com.widget.noname.MyApplication.applyDialogTheme();
+            // 音效缓存的是旧主题的文件路径，换主题后要重新按新主题加载
+            com.widget.noname.theme.SoundEffects.reloadAndPreload(btnApply.getContext());
 
             // 设置应用图标
             if (themeInfo != null && themeInfo.containsKey("icon")) {
@@ -725,7 +851,41 @@ public class ThemeDetailDialog {
 
             // 延迟关闭对话框
             btnApply.postDelayed(dialog::dismiss, 800);
+
+            // 重启 Activity 让新主题真正生效。
+            //
+            // 为什么必须重启：上面的 reload() 只更新了「主题解析缓存」，
+            // 已经渲染出来的 View 不会自己重画 —— 功能页容器、设置页、Tab 颜色
+            // 都是在各自 onViewCreated 里一次性套上去的，热更新要逐个页面订阅
+            // 主题变化事件，容易漏、也更脆弱。重启 Activity 与「换应用图标」
+            // 的处理方式一致，简单可靠。
+            //
+            // 等对话框收起动画走完再重启，避免闪屏叠在一起。
+            btnApply.postDelayed(() -> restartActivity(btnApply.getContext()), 900);
         });
+    }
+
+    /**
+     * 重建当前 Activity，让主题改动生效。
+     *
+     * <p>不保留任何状态：主题属于「整体观感」变化，重建后由各页面的
+     * {@code onViewCreated} 重新按新主题套色。
+     */
+    private static void restartActivity(android.content.Context context) {
+        if (!(context instanceof android.app.Activity)) {
+            return;
+        }
+        android.app.Activity activity = (android.app.Activity) context;
+        android.content.Intent intent = activity.getIntent();
+        if (intent == null) {
+            intent = new android.content.Intent();
+        }
+        // 关掉转场动画，避免重建时出现一段多余的滑动
+        intent.addFlags(android.content.Intent.FLAG_ACTIVITY_NO_ANIMATION);
+        activity.finish();
+        activity.overridePendingTransition(0, 0);
+        activity.startActivity(intent);
+        activity.overridePendingTransition(0, 0);
     }
 
     private static JSONObject readManifestFile(File manifestFile) {

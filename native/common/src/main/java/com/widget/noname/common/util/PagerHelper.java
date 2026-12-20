@@ -23,10 +23,12 @@ public final class PagerHelper {
     // ---- 版本页的子页 ----
     public static final String SUB_FRAGMENT_VERSION = "sub_fragment_version";
     public static final String SUB_FRAGMENT_ASSET = "sub_fragment_asset";
+    public static final String SUB_FRAGMENT_UPDATE_SOURCE = "sub_fragment_update_source";
     public static final String SUB_FRAGMENT_EXT_MANAGE = "sub_fragment_ext_manage";
 
     // ---- 主题页的子页 ----
     public static final String SUB_FRAGMENT_THEME_SWITCH = "sub_fragment_theme_switch";
+    public static final String SUB_FRAGMENT_THEME_EDITOR = "sub_fragment_theme_editor";
 
     // ---- 导入页的固定 tab ----
     public static final String SUB_FRAGMENT_IMPORT_FILE = "sub_fragment_import_file";

@@ -1,0 +1,82 @@
+{
+  "name": "默认主题",
+  "author": "诗笺",
+  "version": "2.0",
+  "icon": "ic_launcher",
+  "description": "默认主题，简洁美观。自带浅色与深色两套配色，跟随系统日夜模式",
+
+    "sounds": {
+    "click": "assets/sounds/click.wav",
+    "success": "assets/sounds/success.wav",
+    "error": "assets/sounds/error.wav"
+  },
+"colors": {
+    "primary": "#2196F3",
+    "on_primary": "#FFFFFF",
+    "accent": "#FF4081",
+
+    "background": "#FFFFFF",
+    "surface": "#FFFFFF",
+    "surface_panel": "#66000000",
+
+    "on_surface": "#DE000000",
+    "on_surface_dim": "#8A000000",
+    "on_surface_disabled": "#61000000",
+
+    "on_panel": "#FFFFFF",
+    "on_panel_dim": "#B3FFFFFF",
+
+    "divider": "#1F000000",
+    "divider_on_panel": "#33FFFFFF",
+
+    "success": "#4CAF50",
+    "warning": "#FF9800",
+    "error": "#F44336",
+
+    "player_bar": "#1A1A1A",
+    "player_background": "#1A1A1A"
+  },
+
+  "colors_dark": {
+    "primary": "#64B5F6",
+    "on_primary": "#00325A",
+    "accent": "#FF80AB",
+
+    "background": "#121212",
+    "surface": "#1E1E1E",
+    "surface_panel": "#CC101010",
+
+    "on_surface": "#E6FFFFFF",
+    "on_surface_dim": "#99FFFFFF",
+    "on_surface_disabled": "#61FFFFFF",
+
+    "on_panel": "#FFFFFF",
+    "on_panel_dim": "#B3FFFFFF",
+
+    "divider": "#1FFFFFFF",
+    "divider_on_panel": "#33FFFFFF",
+
+    "success": "#81C784",
+    "warning": "#FFB74D",
+    "error": "#EF9A9A"
+  },
+
+  "dimens": {
+    "corner_radius": 12,
+    "corner_radius_small": 8,
+    "card_elevation": 2,
+    "spacing_unit": 8,
+    "icon_size": 24
+  },
+
+  "typography": {
+    "title_size": 17,
+    "body_size": 15,
+    "button_size": 15
+  },
+
+  "dialogx": {
+    "baseStyle": "material",
+    "buttons": "horizontal"
+  }
+}

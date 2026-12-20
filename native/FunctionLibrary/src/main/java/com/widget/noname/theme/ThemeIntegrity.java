@@ -4,6 +4,7 @@ import android.content.Context;
 import android.util.Log;
 
 import androidx.annotation.NonNull;
+import androidx.annotation.Nullable;
 
 import com.alibaba.fastjson.JSONObject;
 import com.widget.noname.function.functionlibrary.R;
@@ -36,14 +37,56 @@ public final class ThemeIntegrity {
     /** 内置主题相对 {@code files/theme_package} 的根目录 */
     public static final String THEME_PACKAGE_DIR = "theme_package";
 
+    /**
+     * 「该主题已被用户编辑过」的标记文件名，放在主题目录里。
+     *
+     * <p>为什么需要它：内置主题的磁盘副本会和 APK 内的清单逐个比对大小，
+     * 不一致就整个删掉重放。主题编辑器允许用户直接改当前主题 ——
+     * 改完的 manifest 大小必然不同，下一次启动就会被还原，用户的编辑全丢。
+     *
+     * <p>光比对大小也不够可靠：用户改动后大小恰好相同的情况虽然少见，
+     * 但一旦发生，编辑会「静默丢失」，比报错更难排查。
+     * 所以用标记文件明确区分「磁盘副本被改动过」和「用户有意定制过」。
+     */
+    public static final String CUSTOMIZED_MARKER = ".user_customized";
+
     private ThemeIntegrity() {
+    }
+
+    /** 该主题目录是否被用户定制过 */
+    public static boolean isCustomized(@NonNull Context context, @NonNull String themeName) {
+        File marker = new File(new File(context.getFilesDir(), THEME_PACKAGE_DIR), themeName);
+        return new File(marker, CUSTOMIZED_MARKER).isFile();
+    }
+
+    /** 标记该主题已被用户定制，此后启动不再用 APK 内的副本覆盖它 */
+    public static void markCustomized(@NonNull Context context, @NonNull String themeName) {
+        File dir = new File(new File(context.getFilesDir(), THEME_PACKAGE_DIR), themeName);
+        if (!dir.isDirectory()) {
+            return;
+        }
+        try {
+            //noinspection ResultOfMethodCallIgnored
+            new File(dir, CUSTOMIZED_MARKER).createNewFile();
+        } catch (Exception e) {
+            Log.w(TAG, "写入定制标记失败: " + themeName, e);
+        }
+    }
+
+    /** 取消定制标记（例如用户选择「恢复出厂设置」时） */
+    public static void clearCustomized(@NonNull Context context, @NonNull String themeName) {
+        File marker = new File(new File(context.getFilesDir(), THEME_PACKAGE_DIR), themeName);
+        //noinspection ResultOfMethodCallIgnored
+        new File(marker, CUSTOMIZED_MARKER).delete();
     }
 
     /**
      * 校验磁盘上的内置主题是否与 APK 内的一致。
      *
+     * <p>被用户定制过的主题<b>直接跳过校验</b>：既然用户改过，就不该被覆盖。
+     *
      * @param context 任意 Context
-     * @return true 表示文件齐全且大小全部吻合，无需重新释放；
+     * @return true 表示文件齐全且大小全部吻合（或该主题已被定制），无需重新释放；
      *         false 表示缺失或被改动过，应重新释放
      */
     public static boolean isIntact(@NonNull Context context) {
@@ -67,6 +110,16 @@ public final class ThemeIntegrity {
 
         for (Map.Entry<String, Object> entry : files.entrySet()) {
             String relPath = entry.getKey();
+            // 按主题逐个判断是否被定制过，而不是「有任一主题被定制就整体跳过」。
+            //
+            // 旧逻辑的缺陷：用户在「默认主题 副本」上改过一次，就会把
+            // 四个内置主题的版本更新永久冻结 —— 新版 APK 里内置主题新增的文件
+            // （比如这次加的 assets/sounds）再也不会被释放出来，
+            // 而且没有任何提示，只在「点了没声音」时才隐约察觉。
+            String themeName = firstSegment(relPath);
+            if (themeName != null && isCustomized(context, themeName)) {
+                continue; // 这个主题用户改过，不动它
+            }
             long expected = toLong(entry.getValue());
             File target = new File(root, relPath);
 
@@ -83,11 +136,21 @@ public final class ThemeIntegrity {
         return true;
     }
 
+    /** 取相对路径的第一段作为主题名；取不到返回 null */
+    @Nullable
+    private static String firstSegment(@NonNull String relPath) {
+        int slash = relPath.indexOf('/');
+        return slash > 0 ? relPath.substring(0, slash) : null;
+    }
+
     /**
      * 校验并返回更详细的结果，便于日志排查或界面提示。
      */
     @NonNull
     public static Result verify(@NonNull Context context) {
+        if (hasAnyCustomizedTheme(context)) {
+            return new Result(true, 0, 0, "存在用户定制过的主题");
+        }
         JSONObject manifest = readManifest(context);
         if (manifest == null) {
             return new Result(false, 0, 0, "清单缺失");
@@ -110,6 +173,27 @@ public final class ThemeIntegrity {
         }
         boolean intact = missing == 0 && modified == 0;
         return new Result(intact, missing, modified, intact ? "完整" : "有文件缺失或被改动");
+    }
+
+    /**
+     * 是否至少有一个主题被用户定制过。
+     *
+     * @deprecated 只用于统计/提示。判断「要不要重新释放」请用 {@link #isIntact}
+     *             —— 它会按主题逐个跳过，不再因为某个主题被定制就整体放弃。
+     */
+    @Deprecated
+    public static boolean hasAnyCustomizedTheme(@NonNull Context context) {
+        File root = new File(context.getFilesDir(), THEME_PACKAGE_DIR);
+        File[] dirs = root.listFiles();
+        if (dirs == null) {
+            return false;
+        }
+        for (File dir : dirs) {
+            if (dir.isDirectory() && new File(dir, CUSTOMIZED_MARKER).isFile()) {
+                return true;
+            }
+        }
+        return false;
     }
 
     private static JSONObject readManifest(@NonNull Context context) {

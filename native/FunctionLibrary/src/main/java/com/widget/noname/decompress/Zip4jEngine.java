@@ -137,6 +137,40 @@ public class Zip4jEngine extends BaseEngine {
                 callback.onLog(config.getContext().getString(R.string.extract_status_no_encoding_issue));
             }
 
+            // Windows 打出来的 zip 用反斜杠做分隔符（资源管理器、PowerShell
+            // Compress-Archive 都这样），而 zip 规范要求 "/"、Android 解压也按 "/" 处理。
+            // 不修正会导致：
+            //   1. 类型识别时多级条件（*/assets/images/background/0.jpg）匹配不上；
+            //   2. 解压后得到的是文件名里带 "\" 的扁平文件，而不是目录结构。
+            // 这里借已有的 renameFile 机制把条目名统一成 "/"，解压前生效。
+            normalizeSeparators(list, config, callback);
+        }
+    }
+
+    /**
+     * 把条目名里的反斜杠改成正斜杠。
+     *
+     * <p>与编码修复共用 {@link #fixFileHeaders}（zip4j 的 Extractor 会在解压前
+     * 按这张表重命名条目），所以两种修正可以叠加：编码修复给的是
+     * {@code 目录/文件名}，这里再做一次分隔符归一化不影响它。
+     */
+    private void normalizeSeparators(List<FileHeader> headers, DecompressConfig config,
+                                     DecompressCallback callback) {
+        int fixed = 0;
+        for (FileHeader header : headers) {
+            String name = header.getFileName();
+            String normalized = normalizeZipEntryName(name);
+            if (!normalized.equals(name)) {
+                // 已有编码修复结果时以它为准，只做分隔符替换
+                String existing = fixFileHeaders.get(name);
+                fixFileHeaders.put(name, normalizeZipEntryName(existing != null ? existing : name));
+                fixed++;
+            }
+        }
+        if (fixed > 0) {
+            Log.e(TAG, "修正反斜杠分隔符的条目数: " + fixed);
+            callback.onLog(config.getContext().getString(
+                    R.string.extract_status_separator_fixed, fixed));
         }
     }
 
@@ -226,7 +260,7 @@ public class Zip4jEngine extends BaseEngine {
                         if (importConfig.getPath().matches(".*\\$\\{[^}]+\\}.*")) {
                             // 获取json的内容
                             if (
-                                    (importConfig.getName().equals("主题包") && condition.endsWith("manifest.json") &&
+                                    (importConfig.getName().equals(DecompressManager.TYPE_THEME) && condition.endsWith("manifest.json") &&
                                     (condition.equals("manifest.json") || condition.endsWith("/manifest.json")))
                                         ||
                                     (condition.endsWith("info.json") && (condition.equals("info.json") || condition.endsWith("/info.json")))
@@ -286,7 +320,7 @@ public class Zip4jEngine extends BaseEngine {
 
     @Override
     public String getExtractPath(String basePath, ImportConfig importConfig) {
-        if (importConfig.getName().equals("无名杀·本体包")) {
+        if (importConfig.getName().equals(DecompressManager.TYPE_GAME_MAIN)) {
             return basePath;
         }
 
@@ -391,11 +425,20 @@ public class Zip4jEngine extends BaseEngine {
                     zipFile.extractAll(extractPath, fixFileHeaders);
                 }
 
+                String lastFileName = null;
+                int lastPercent = -1;
                 while (!progressMonitor.getState().equals(ProgressMonitor.State.READY)) {
-                    if (progressMonitor.getFileName() != null) {
-                        callback.onLog(config.getContext().getString(R.string.extract_progress_unpacking_file, progressMonitor.getFileName()));
+                    String currentFile = progressMonitor.getFileName();
+                    // 只在换文件 / 百分比变化时回调，界面据此原地更新进度行
+                    if (currentFile != null && !currentFile.equals(lastFileName)) {
+                        lastFileName = currentFile;
+                        callback.onProgressUpdate(currentFile, 0, 0);
                     }
-                    callback.onProgress(progressMonitor.getPercentDone());
+                    int percent = progressMonitor.getPercentDone();
+                    if (percent >= 0 && percent != lastPercent) {
+                        lastPercent = percent;
+                        callback.onProgress(percent);
+                    }
                     Thread.sleep(200);
                 }
 

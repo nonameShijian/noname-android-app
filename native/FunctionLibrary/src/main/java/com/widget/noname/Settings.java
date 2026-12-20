@@ -62,6 +62,32 @@ public class Settings {
     public static final String KEY_APP_ICON = "app_icon";
     public static final String KEY_DIALOG_THEME = "dialog_theme";
 
+    /**
+     * 对话框样式来源：
+     * <ul>
+     *   <li>{@code preset}（默认）：使用 {@link #KEY_DIALOG_THEME} 指定的预置 DialogX 样式，
+     *       行为与引入主题系统之前完全一致</li>
+     *   <li>{@code theme}：跟随当前主题包 manifest.json 里的 {@code dialogx} 段，
+     *       没覆盖的项继承 {@code baseStyle} 指定的预置样式</li>
+     * </ul>
+     */
+    public static final String KEY_DIALOG_STYLE_SOURCE = "dialog_style_source";
+
+    // ---------------- 日夜模式 ----------------
+    //
+    // 主题的浅色/深色两套色板跟随这个设置（默认跟随系统）。
+    // 取值就是 AppCompatDelegate 的三档，方便直接映射过去。
+
+    public static final String KEY_NIGHT_MODE = "night_mode";
+    public static final String NIGHT_MODE_FOLLOW_SYSTEM = "follow_system";
+    public static final String NIGHT_MODE_LIGHT = "light";
+    public static final String NIGHT_MODE_DARK = "dark";
+    public static final String DIALOG_STYLE_SOURCE_PRESET = "preset";
+    public static final String DIALOG_STYLE_SOURCE_THEME = "theme";
+
+    /** 界面音效开关（点击 / 成功 / 错误），见 SoundEffects */
+    public static final String KEY_SOUND_EFFECTS = "sound_effects";
+
     // 自定义主题
     public static final String KEY_CUSTOM_THEMES = "custom_themes";
     public static final String KEY_CUSTOM_THEME = "custom_theme";
@@ -75,7 +101,7 @@ public class Settings {
     public static final String KEY_GIT_BRANCH = "git_branch";
     public static final String KEY_GIT_DOWNLOAD_FILE_NAME = "git_download_file_name";
 
-    public static final String DEFAULT_GIT_CONFIG_NAME = "Github";
+    public static final String DEFAULT_GIT_CONFIG_NAME = "libnoname/noname";
     public static final String DEFAULT_GIT_USERNAME = "libnoname";
     public static final String DEFAULT_GIT_REPO = "noname";
     public static final String DEFAULT_GIT_BRANCH = "build-output";
@@ -128,12 +154,20 @@ public class Settings {
         EventBus.getDefault().post(new SettingsChangeEvent(KEY_HOSTNAME));
     }
 
-    // 配置是否自动启动游戏
+    // 配置是否自动启动游戏。
+    // Android 8 及以上支持桌面固定快捷方式，改为用快捷方式直达指定版本，
+    // 「自动进入游戏」在这些设备上统一禁用（旧版本开启过的值也忽略）。
     public static boolean getAutoStart() {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+            return false;
+        }
         return mmkv.getBoolean(KEY_AUTO_START, false);
     }
 
     public static void setAutoStart(boolean autoStart) {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+            return;
+        }
         mmkv.putBoolean(KEY_AUTO_START, autoStart);
         EventBus.getDefault().post(new SettingsChangeEvent(KEY_AUTO_START));
     }
@@ -250,6 +284,77 @@ public class Settings {
         EventBus.getDefault().post(new SettingsChangeEvent(KEY_DIALOG_THEME));
     }
 
+    /**
+     * 界面音效开关。默认开 —— 与系统「触摸音效」的默认值一致；
+     * 用户关掉系统触摸音效时，音效也不会响（见 SoundEffects.playClick）。
+     */
+    public static boolean getSoundEffectsEnabled() {
+        return mmkv.getBoolean(KEY_SOUND_EFFECTS, true);
+    }
+
+    public static void setSoundEffectsEnabled(boolean enabled) {
+        mmkv.putBoolean(KEY_SOUND_EFFECTS, enabled);
+        EventBus.getDefault().post(new SettingsChangeEvent(KEY_SOUND_EFFECTS));
+    }
+
+    /** 见 {@link #KEY_DIALOG_STYLE_SOURCE} */
+    public static String getDialogStyleSource() {
+        return mmkv.getString(KEY_DIALOG_STYLE_SOURCE, DIALOG_STYLE_SOURCE_PRESET);
+    }
+
+    public static void setDialogStyleSource(String source) {
+        mmkv.putString(KEY_DIALOG_STYLE_SOURCE, source);
+        EventBus.getDefault().post(new SettingsChangeEvent(KEY_DIALOG_STYLE_SOURCE));
+    }
+
+    /** 对话框样式是否跟随主题包（否则直接用 {@link #getDialogTheme()} 的预置样式） */
+    public static boolean isDialogStyleFollowTheme() {
+        return DIALOG_STYLE_SOURCE_THEME.equals(getDialogStyleSource());
+    }
+
+    // ---------------- 日夜模式 ----------------
+
+    /**
+     * 日夜模式设置：{@link #NIGHT_MODE_FOLLOW_SYSTEM} / {@link #NIGHT_MODE_LIGHT} /
+     * {@link #NIGHT_MODE_DARK}。
+     *
+     * <p>默认跟随系统。这个值会通过 {@code AppCompatDelegate.setDefaultNightMode}
+     * 生效，进而影响资源限定符（values-night）与 {@code ThemeResolver.isNight()}，
+     * 所以主题的两套色板、DialogX 的深色取值都自动跟着走。
+     */
+    public static String getNightMode() {
+        return mmkv.getString(KEY_NIGHT_MODE, NIGHT_MODE_FOLLOW_SYSTEM);
+    }
+
+    public static void setNightMode(String mode) {
+        mmkv.putString(KEY_NIGHT_MODE, mode);
+        applyNightMode();
+        EventBus.getDefault().post(new SettingsChangeEvent(KEY_NIGHT_MODE));
+    }
+
+    /**
+     * 把当前保存的日夜模式应用到整个应用。
+     *
+     * <p>「设置 → 日夜模式」改动后调用；应用启动时也调用一次，
+     * 否则重启后用户的设置不生效（会退回跟随系统）。
+     */
+    public static void applyNightMode() {
+        switch (getNightMode()) {
+            case NIGHT_MODE_LIGHT:
+                androidx.appcompat.app.AppCompatDelegate.setDefaultNightMode(
+                        androidx.appcompat.app.AppCompatDelegate.MODE_NIGHT_NO);
+                break;
+            case NIGHT_MODE_DARK:
+                androidx.appcompat.app.AppCompatDelegate.setDefaultNightMode(
+                        androidx.appcompat.app.AppCompatDelegate.MODE_NIGHT_YES);
+                break;
+            default:
+                androidx.appcompat.app.AppCompatDelegate.setDefaultNightMode(
+                        androidx.appcompat.app.AppCompatDelegate.MODE_NIGHT_FOLLOW_SYSTEM);
+                break;
+        }
+    }
+
     public static boolean getGithubAcceleration() {
         return mmkv.getBoolean(KEY_GITHUB_ACCELERATION, true);
     }
@@ -342,6 +447,11 @@ public class Settings {
         private final File theme_images_dir;
         private final File theme_background_dir;
 
+        /** 用当前选中的主题构造 */
+        public ThemeSettings() {
+            this(getCustomTheme());
+        }
+
         public ThemeSettings(String themeName) {
             this.themeName = themeName;
             theme_mmkv = MMKV.mmkvWithID(SETTINGS_MMKV_ID + "_theme_" + themeName);
@@ -357,8 +467,18 @@ public class Settings {
             return themeName;
         }
 
-        public File getThemeDir() {
-            return theme_dir;
+        /**
+         * 清掉某个主题的设置存储。
+         *
+         * <p>删除主题时必须调用：只删目录会把这些设置留在磁盘上，
+         * 以后建一个同名主题就会「继承」上一个主题的自定义背景/视频，
+         * 看起来像串了主题。
+         */
+        public static void clear(String themeName) {
+            MMKV.mmkvWithID(SETTINGS_MMKV_ID + "_theme_" + themeName).clearAll();
+        }
+
+        public File getThemeDir() {            return theme_dir;
         }
 
         public File getThemeAssetsDir() {
@@ -415,7 +535,18 @@ public class Settings {
             download_mmkv = MMKV.mmkvWithID(SETTINGS_MMKV_ID + "_download");
         }
         public String getGitConfigName() {
-            return download_mmkv.getString(KEY_GIT_CONFIG_NAME, DEFAULT_GIT_CONFIG_NAME);
+            String name = download_mmkv.getString(KEY_GIT_CONFIG_NAME, DEFAULT_GIT_CONFIG_NAME);
+            // 老版本会把默认源名称 "Github" 落盘；若其它字段仍是内置默认值，
+            // 就迁移为新默认名称 "libnoname/noname"（用户自定义的源不受影响）
+            if ("Github".equals(name)
+                    && DEFAULT_GIT_USERNAME.equals(getGitUserName())
+                    && DEFAULT_GIT_REPO.equals(getGitRepo())
+                    && DEFAULT_GIT_BRANCH.equals(getGitBranch())
+                    && DEFAULT_GIT_DOWNLOAD_FILE_NAME.equals(getGitDownloadFileName())) {
+                name = DEFAULT_GIT_CONFIG_NAME;
+                download_mmkv.putString(KEY_GIT_CONFIG_NAME, name);
+            }
+            return name;
         }
 
         public void setGitConfigName(String configName) {
@@ -586,10 +717,23 @@ public class Settings {
     }
 
     public static MessageDialog getPrivacyPolicyDialog(String title) {
+        return getPrivacyPolicyDialog(title, getPrivacyPolicyContentForDialog());
+    }
+
+    /**
+     * 用指定标题与正文构建隐私协议弹窗。
+     *
+     * <p>正文可覆盖，是为了「政策更新」时能在最前面加上一段
+     * 「本次更新了什么」—— 只换标题、正文照旧的话，用户会觉得
+     * 只是又被要求点一次，不知道该关注哪里。
+     */
+    public static MessageDialog getPrivacyPolicyDialog(String title, String content) {
         return DialogXUtil.showReadRequiredDialog(
                         R.string.permission_action_agree,
                         (baseDialog, view) -> {
                             mmkv.putBoolean(KEY_PRIVACY_POLICY, true);
+                            // 记下同意的是哪一版：政策更新后版本号变化，会再次要求确认
+                            mmkv.putInt(KEY_PRIVACY_POLICY_VERSION, PRIVACY_POLICY_VERSION);
                             return false;
                         },
                         R.string.permission_action_disagree_enter_browse_mode,
@@ -601,20 +745,61 @@ public class Settings {
                         R.string.permission_info_read_agreement_completely
                 )
                 .setTitle(title)
-                .setMessage(getPrivacyPolicyContent())
+                .setMessage(content)
                 .setCancelable(false);
     }
 
+    /**
+     * 用户是否同意过<b>当前这一版</b>隐私政策。
+     *
+     * <p>只记「同意过」是不够的：政策改过之后（新增权限、改变数据处理方式），
+     * 老的「已同意」不该再算数 —— 用户当初同意的是另一份文本。
+     * 所以这里同时比对版本号，版本变了就要求重新确认。
+     */
     public static boolean hasAgreedToPrivacyPolicy() {
-        return mmkv.getBoolean(KEY_PRIVACY_POLICY, false);
+        boolean agreed = mmkv.getBoolean(KEY_PRIVACY_POLICY, false);
+        if (!agreed) {
+            return false;
+        }
+        // 老版本用户没存过版本号，视为「同意过旧版」——需要重新确认
+        int agreedVersion = mmkv.getInt(KEY_PRIVACY_POLICY_VERSION, 0);
+        return agreedVersion >= getPrivacyPolicyVersion();
     }
 
+    /**
+     * 当前隐私政策的版本号。
+     *
+     * <p><b>每次修改 privacy 文本都必须 +1</b>，否则老用户不会被要求重新确认。
+     */
     public static int getPrivacyPolicyVersion() {
-        return 1;
+        return PRIVACY_POLICY_VERSION;
     }
 
-    private static String getPrivacyPolicyContent() {
-        // todo: 最后更新这个
+    /**
+     * 隐私政策版本。改了 permission_content_privacy_agreement_full 就要 +1
+     */
+    public static final int PRIVACY_POLICY_VERSION = 2;
+
+    public static final String KEY_PRIVACY_POLICY_VERSION = "privacy_policy_version";
+
+    /**
+     * 用户上次同意隐私政策时对应的版本号；从未同意过返回 0。
+     *
+     * <p>用来区分「首次启动」和「政策更新过」——两者文案不同，
+     * 老用户需要知道为什么又要看一遍。
+     */
+    public static int getLastAgreedPrivacyVersion() {
+        return mmkv.getInt(KEY_PRIVACY_POLICY_VERSION, 0);
+    }
+
+    /**
+     * 隐私协议正文。
+     *
+     * <p>改动 {@code permission_content_privacy_agreement_full} 之后，
+     * 必须同时提升 {@link #PRIVACY_POLICY_VERSION}，
+     * 否则老用户不会被要求重新确认。
+     */
+    public static String getPrivacyPolicyContentForDialog() {
         return context.getString(R.string.permission_content_privacy_agreement_full);
     }
 

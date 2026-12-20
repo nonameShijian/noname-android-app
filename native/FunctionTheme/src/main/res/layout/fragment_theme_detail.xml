@@ -11,8 +11,9 @@
         android:layout_height="wrap_content"
         android:orientation="vertical">
 
-        <!-- 标题栏 -->
+        <!-- 标题栏：颜色由 ThemedStyler 在代码里按主题设置 -->
         <LinearLayout
+            android:id="@+id/title_bar"
             android:layout_width="match_parent"
             android:layout_height="56dp"
             android:orientation="horizontal"
@@ -21,6 +22,7 @@
             android:paddingHorizontal="16dp">
 
             <TextView
+                android:id="@+id/tv_detail_title"
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
                 android:layout_weight="1"
@@ -51,6 +53,7 @@
 
         <!-- 主题信息 -->
         <LinearLayout
+            android:id="@+id/pane_theme_info"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:orientation="vertical"
@@ -74,12 +77,14 @@
                 android:textColor="#666666" />
 
             <View
+                android:id="@+id/divider_info"
                 android:layout_width="match_parent"
                 android:layout_height="1dp"
                 android:layout_marginVertical="16dp"
                 android:background="#EEEEEE" />
 
             <TextView
+                android:id="@+id/header_description"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:text="@string/theme_description"
@@ -120,6 +125,7 @@
             android:padding="16dp">
 
             <TextView
+                android:id="@+id/tv_header_background"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:text="@string/theme_select_background"
@@ -128,6 +134,7 @@
                 android:textColor="@android:color/black" />
 
             <TextView
+                android:id="@+id/tv_hint_background"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="4dp"
@@ -160,6 +167,7 @@
             android:padding="16dp">
 
             <TextView
+                android:id="@+id/tv_header_icon"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:text="@string/theme_app_icon"
@@ -168,6 +176,7 @@
                 android:textColor="@android:color/black" />
 
             <TextView
+                android:id="@+id/tv_hint_icon"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="4dp"
@@ -193,6 +202,7 @@
             android:padding="16dp">
 
             <TextView
+                android:id="@+id/tv_header_video"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:text="@string/theme_video_preview"
@@ -243,6 +253,18 @@
                 android:layout_width="match_parent"
                 android:layout_height="48dp"
                 android:text="@string/theme_apply"
+                android:textAllCaps="false"
+                android:textSize="16sp"
+                android:background="@drawable/button_primary_background"
+                android:textColor="@android:color/white" />
+
+            <!-- 分享：导出当前主题为 zip，可发给别人导入 -->
+            <androidx.appcompat.widget.AppCompatButton
+                android:id="@+id/btn_export"
+                android:layout_width="match_parent"
+                android:layout_height="48dp"
+                android:layout_marginTop="10dp"
+                android:text="@string/theme_export"
                 android:textAllCaps="false"
                 android:textSize="16sp"
                 android:background="@drawable/button_primary_background"

@@ -1,0 +1,71 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+    主题系统的默认值（内置「原版」观感）。
+
+    这些资源是「主题包没有声明该键」时的兜底，键名与主题包 manifest.json
+    里的 colors / dimens 段一一对应，见 ThemeResolver：
+
+        colors.primary        -> R.color.theme_primary
+        colors.on_primary     -> R.color.theme_on_primary
+        colors.background     -> R.color.theme_background
+        ...
+        dimens.corner_radius  -> R.dimen.theme_corner_radius
+
+    注意：这些是「编译期资源」，运行时不能改。主题的实际取值由
+    ThemeResolver 从主题包里读，这里只是 fallback，不要在这里做主题切换。
+-->
+<resources>
+    <!-- 品牌色 -->
+    <color name="theme_primary">#3F77AD</color>
+    <color name="theme_on_primary">#FFFFFF</color>
+    <color name="theme_accent">#FF4081</color>
+
+    <!-- 表面 -->
+    <!--
+        ⚠️ 这两个值决定「默认主题下页面长什么样」。
+        从布局 XML 里搬过来的硬编码色：原来各页面画在白底上（#FFFFFF），
+        改成主题前先保持一致的观感，不要在这里擅自调成别的颜色。
+    -->
+    <color name="theme_background">#FFFFFF</color>
+    <color name="theme_surface">#FFFFFF</color>
+    <!--
+        浮在背景图上的半透明面板（功能页容器 + 设置页 + 主题页）。
+        原布局 function_container_background 就是 #66000000（深色半透明），
+        所以「默认主题」下功能页依然是深色半透明底 + 白字 —— 与引入主题前一致。
+    -->
+    <color name="theme_surface_panel">#66000000</color>
+    <!--
+        默认主题下页面的文字色：原布局写的是白色。
+        注意 on_surface / on_surface_dim 是给「白底卡片」（如主题详情页）用的深色，
+        两者不能混用，否则会出现黑字压在半透明深色面板上看不见的问题。
+    -->
+    <color name="theme_on_surface">#DE000000</color>
+    <color name="theme_on_surface_dim">#8A000000</color>
+    <color name="theme_on_surface_disabled">#61000000</color>
+    <!-- 半透明面板上的文字：默认主题下就是白色（与引入主题前一致） -->
+    <color name="theme_on_panel">#FFFFFF</color>
+    <color name="theme_on_panel_dim">#B3FFFFFF</color>
+    <color name="theme_divider">#1F000000</color>
+    <!-- 半透明面板上的分割线 / 未选中 tab 文字 -->
+    <color name="theme_divider_on_panel">#33FFFFFF</color>
+
+    <!-- 状态 -->
+    <color name="theme_success">#4CAF50</color>
+    <color name="theme_warning">#FF9800</color>
+    <color name="theme_error">#F44336</color>
+
+    <!-- 视频播放器区域：刻意不跟随主题，保证视频始终有中性底色 -->
+    <color name="theme_player_bar">#1A1A1A</color>
+    <color name="theme_player_background">#1A1A1A</color>
+
+    <dimen name="theme_corner_radius">12dp</dimen>
+    <dimen name="theme_corner_radius_small">8dp</dimen>
+    <dimen name="theme_card_elevation">2dp</dimen>
+    <dimen name="theme_spacing_unit">8dp</dimen>
+    <dimen name="theme_icon_size">24dp</dimen>
+
+    <!-- 字号（sp）：主题 typography 段未声明时的兜底，也是 DialogX 只定制颜色时的默认字号 -->
+    <dimen name="theme_text_title">17sp</dimen>
+    <dimen name="theme_text_body">15sp</dimen>
+    <dimen name="theme_text_button">15sp</dimen>
+</resources>

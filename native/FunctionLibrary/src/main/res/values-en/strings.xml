@@ -26,6 +26,15 @@
     <string name="common_action_enable">Enable</string>
     <string name="common_action_disable">Disable</string>
     <string name="common_action_back">Back</string>
+    <string name="common_action_add_shortcut">Add to home screen</string>
+    <string name="shortcut_pin_unsupported">This launcher does not support pinned shortcuts</string>
+    <string name="shortcut_pin_failed">Failed to add home screen shortcut</string>
+    <string name="shortcut_pin_requested">Shortcut request sent</string>
+    <string name="shortcut_pin_requested_check_permission">Request sent. If no shortcut appears, allow \"Create home screen shortcuts\" in system app permissions and try again</string>
+    <string name="shortcut_miui_permission_title">Home screen shortcut permission required</string>
+    <string name="shortcut_miui_permission_message">This system blocks creating home screen shortcuts by default.\nPlease allow \"Home screen shortcuts\" for this app under Other permissions, then try again.</string>
+    <string name="shortcut_miui_permission_go">Open settings</string>
+    <string name="shortcut_game_not_found">This version folder no longer exists</string>
     <string name="common_confirm_delete">Confirm Delete</string>
     <string name="common_confirm_overwrite_file">Target file already exists, overwrite?</string>
     <string name="common_content_no_release_notes">No release notes</string>
@@ -125,7 +134,7 @@
     <string name="permission_action_agree">Agree</string>
     <string name="permission_action_disagree">Disagree</string>
     <string name="permission_action_disagree_enter_browse_mode">Disagree and enter browse-only mode</string>
-    <string name="permission_content_privacy_agreement_full">无名杀App Privacy Policy and Disclaimer\n\nWe value your privacy. This app does not actively upload any stored information or collect personal identity information.\n\n1. Information Collection\n1.1 This app does not actively collect personal information.\n1.2 This app does not actively upload data to the network.\n1.3 All game data is saved locally.\n\n2. Local Data Usage\n2.1 Game settings are saved only on your device.\n2.2 All operations except updates and WebView usage are local.\n\n3. Permissions\nThis app may require:\n- Storage:&#160;Save/read game data\n- Network:&#160;Game updates and WebView content\n- Notification:&#160;Show update progress\n- Vibration:&#160;For WebView vibration API\n- Install:&#160;Update the app\n\n4. Data Security\n4.1 All data saved locally.\n4.2 Clear app data anytime.\n\n5. Disclaimer\nThis project does not provide complete HTML project files. Developers are not responsible for losses from imported HTML files.\nApps from unofficial sources may be modified. Developers are not responsible for losses from such apps.\n\n6. Contact\nQuestions? Visit project homepage:&#160;https://github.com/nonameShijian/noname-android-app</string>
+    <string name="permission_content_privacy_agreement_full">Noname App Privacy Policy and Disclaimer\n\nThis app is a shell for running HTML projects. It does not ship game content itself; it loads web projects that you provide. The design premise is therefore simple: your data stays on your device by default.\n\n1. What we do not collect\nThis app does not collect personal identity information. It does not read your contacts, SMS, call logs, location, photo metadata, or device identifiers, and it contains no third-party advertising or analytics SDK. There is no account to register and no usage history is recorded.\n\n2. Where your data lives\n2.1 Game files, resource packs, extensions, themes, saves, and settings are all stored locally on your device or in a directory you choose.\n2.2 This app runs no server of its own and does not upload the above data. Network access happens only when you trigger it:\n- checking for and downloading resource updates (from the configured resource source)\n- loading web content in the WebView (from sites referenced by the project you imported)\n- checking for app updates from GitHub\nThese destinations are determined by your project and your settings. This app does not extract or retain information from them.\n\n3. Permissions\nEach permission below is required for the features described and is not used for anything else:\n- Network and network state: downloading resource updates, loading web pages, checking app updates\n- Storage (read/write, including images/audio/video per OS version): reading your imported project files, saving resource and theme packages, exporting backups\n- Notifications: showing update download progress and completion/failure results\n- Foreground service: keeping downloads or the local server task from being reclaimed by the system\n- Boot completed: provided by the local notification plugin, used to restore pending scheduled notifications after the device reboots\n- Install packages: installing updates of this app\n- Vibrate: responding to vibration API calls from web pages\n- Draw over other apps: used only while the developer tools window is floating\n- Wake lock: preventing sleep during long-running tasks\n\n4. What you control\n4.1 Uninstalling the app or clearing its data in system settings deletes all local data.\n4.2 Imported web projects are provided by you. This app does not audit their content and does not upload data from them.\n4.3 Resource and theme downloads can be cancelled or skipped at any time.\n\n5. Disclaimer\n5.1 This project ships no runnable game content. Any loss or legal consequence caused by an HTML project you import is borne by you.\n5.2 Web projects may contain third-party scripts whose behavior this app does not control. Only import projects you trust.\n5.3 Obtain this app from the project homepage. Packages from other sources may be tampered with, and the developer accepts no liability for damage caused by them.\n\n6. Contact\nFor questions or data-related requests, please open an issue at the project homepage (https://github.com/nonameShijian/noname-android-app).\n\nLast updated: applies to version 1.3.2</string>
     <string name="permission_dialog_title_privacy_agreement">Privacy Agreement and Disclaimer</string>
     <string name="permission_error_no_shizuku_to_import">No Shizuku permission, cannot import file</string>
     <string name="permission_error_no_shizuku_to_share">No Shizuku permission, cannot share file</string>
@@ -133,6 +142,7 @@
     <string name="permission_error_storage_permission_denied">Storage permission denied by user</string>
     <string name="permission_error_video_permission_denied">Storage permission denied, please authorize in settings to play videos</string>
     <string name="permission_info_privacy_updated">Privacy agreement and disclaimer updated</string>
+    <string name="permission_content_privacy_update_notice">[Agreement updated · version %1$d]\n\nWhat changed: the permission list now explains every permission this build actually requests (the previous text covered only some of them), and the sections on data storage and network usage were rewritten.\nBeyond the added explanations, nothing about how your data is handled has changed: no personal information is collected, no local data is uploaded, and there are no third-party analytics.\n\nPlease read and accept again to continue.</string>
     <string name="permission_info_read_agreement_completely">Please read the entire privacy agreement and disclaimer</string>
     <string name="permission_require_install_packages">Allow app installation permission to update the app</string>
     <string name="permission_require_privacy_agreement">Agree to privacy agreement to use this feature</string>
@@ -232,7 +242,7 @@
     <!-- ============================= -->
     <string name="extract_action_select_type">Select Archive Type</string>
     <string name="extract_error_archive_invalid">Archive invalid, may be corrupted</string>
-    <string name="extract_error_no_gamemain_limit">Without Game Main, can only import main packages or HTML project files. Extraction stopped</string>
+    <string name="extract_error_no_gamemain_limit">Without a game main package, only main packages, HTML projects or theme packages can be imported. Extraction stopped</string>
     <string name="extract_error_process_cancelled">Extraction failed:&#160;Process cancelled</string>
     <string name="extract_error_temp_creation_failed">Temporary file creation failed, extraction stopped</string>
     <string name="extract_error_temp_missing_stop">Temporary file does not exist, extraction stopped</string>
@@ -253,6 +263,7 @@
     <string name="extract_progress_unpacking_file">Extracting:&#160;%1$s</string>
     <string name="extract_prompt_password_optional">Enter archive password (optional)</string>
     <string name="extract_status_encoding_fixed">Filename encoding fixed</string>
+    <string name="extract_status_separator_fixed">Fixed %1$d archive path(s) that used backslashes</string>
     <string name="extract_status_no_encoding_issue">No filename encoding issues</string>
     <string name="extract_status_temp_deleted">Temporary file deleted successfully</string>
     <string name="extract_warning_confirm_type">Confirm archive type, cannot undo if wrong</string>
@@ -368,6 +379,7 @@
     <string name="pref_category_feature_settings">Feature Settings</string>
     <string name="pref_title_auto_enter_game">Auto Enter Game</string>
     <string name="pref_summary_auto_enter_game">When starting the app normally, if the directory configuration is correct, automatically enter the game</string>
+    <string name="pref_summary_auto_enter_game_use_shortcut">On Android 8+, use "Add to home screen" on the version page to launch a version directly</string>
     <string name="pref_title_play_splash_animation">Play Splash Animation</string>
     <string name="pref_summary_play_splash_animation">Play startup animation when launching the app normally</string>
     <string name="pref_category_theme">Theme</string>
@@ -379,6 +391,13 @@
     <string name="pref_dialog_option_xiaowu_icon">小无 Icon</string>
     <string name="pref_dialog_option_jiaozhu_icon">教主图标Icon</string>
     <string name="pref_title_select_dialog_style">Select Dialog Style</string>
+    <string name="pref_title_dialog_style_source">Dialog Style Source</string>
+    <string name="pref_title_sound_effects">Interface Sound Effects</string>
+    <string name="pref_summary_sound_effects">Sounds when tapping buttons and on success or failure; themes can replace the audio files</string>
+    <string name="pref_dialog_style_source_preset">Use the selected dialog style</string>
+    <string name="pref_dialog_style_source_theme">Follow the theme</string>
+    <string name="pref_summary_dialog_style_source_preset">Use the preset style above; themes do not affect dialogs</string>
+    <string name="pref_summary_dialog_style_source_theme">Let the current theme control dialog colors, font size and corner radius (undeclared items keep the preset style)</string>
     <string name="pref_title_reset_tutorial">Reset Tutorial (Beginner\'s Guide)</string>
     <string name="pref_title_reset_tutorial_main_page">Reset main page tutorial</string>
     <string name="pref_summary_reset_tutorial_main_page">Reset the beginner\'s guide displayed on the main page</string>
@@ -394,6 +413,8 @@
     <string name="pref_summary_reset_resource_tutorial">Reset the beginner\'s guide on the resource management page</string>
     <string name="pref_title_reset_version_tutorial">Reset version control tutorial</string>
     <string name="pref_summary_reset_version_tutorial">Reset the beginner\'s guide on the version control page</string>
+    <string name="pref_title_reset_update_source_tutorial">Reset update sources tutorial</string>
+    <string name="pref_summary_reset_update_source_tutorial">Reset the beginner\'s guide on the update sources page</string>
     <string name="pref_title_reset_extension_tutorial">Reset extension management tutorial</string>
     <string name="pref_summary_reset_extension_tutorial">Reset the beginner\'s guide on the extension management page</string>
     <string name="pref_title_reset_lan_tutorial">Reset LAN multiplayer tutorial</string>

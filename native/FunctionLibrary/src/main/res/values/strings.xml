@@ -28,6 +28,15 @@
     <string name="common_action_enable">启用</string>
     <string name="common_action_disable">禁用</string>
     <string name="common_action_back">返回</string>
+    <string name="common_action_add_shortcut">添加桌面快捷方式</string>
+    <string name="shortcut_pin_unsupported">当前桌面不支持添加固定快捷方式</string>
+    <string name="shortcut_pin_failed">添加桌面快捷方式失败</string>
+    <string name="shortcut_pin_requested">创建快捷方式的请求已成功发送</string>
+    <string name="shortcut_pin_requested_check_permission">已发送创建请求；若桌面没有出现快捷方式，请到系统设置的应用权限中允许「创建桌面快捷方式」后重试</string>
+    <string name="shortcut_miui_permission_title">需要「桌面快捷方式」权限</string>
+    <string name="shortcut_miui_permission_message">当前系统默认禁止创建桌面快捷方式。\n请在「其他权限」中允许本应用的「桌面快捷方式」后再试。</string>
+    <string name="shortcut_miui_permission_go">去设置</string>
+    <string name="shortcut_game_not_found">该版本目录已不存在，无法启动</string>
     <string name="common_confirm_delete">确认删除</string>
     <string name="common_confirm_overwrite_file">目标文件已存在，是否覆盖？</string>
     <string name="common_content_no_release_notes">无更新说明</string>
@@ -127,7 +136,7 @@
     <string name="permission_action_agree">同意</string>
     <string name="permission_action_disagree">拒绝</string>
     <string name="permission_action_disagree_enter_browse_mode">拒绝并进入仅浏览模式</string>
-    <string name="permission_content_privacy_agreement_full">无名杀App隐私政策以及免责声明\n\n我们非常重视您的隐私保护，本应用不会主动上传您存储的任何信息，不收集任何个人身份信息。\n\n一、信息收集\n1. 本应用不会主动收集您的任何个人信息。\n2. 本应用不会主动上传您的任何数据到网络。\n3. 所有游戏数据均保存在您的设备本地。\n\n二、本地数据使用\n1. 游戏设置和偏好仅保存在您的设备上。\n2. 所有除了更新和使用WebView以外的操作都在本地进行，不涉及网络传输。\n\n三、权限说明\n本应用可能需要以下权限：\n- 存储权限：用于保存或读取游戏数据和配置到本地\n- 网络权限：获取游戏更新以及加载WebView内容\n- 通知权限：显示应用更新下载进度，下载成功或失败信息\n- 震动权限：用于WebView内的震动API调用\n- 安装权限：用于更新本APP\n\n四、数据安全\n1. 您的所有数据都保存在设备本地。\n2. 您可以随时清除应用数据来删除所有信息。\n\n五、免责声明\n本项目不提供完整的可运行的HTML项目，如果因您主动导入的任何HTML项目文件造成的任何损失和法律后果，开发者不承担任何责任。\n从非项目主页获取到的本APP有被篡改的可能，您从任何其他渠道获取到的App造成的任何损失和法律后果，开发者不承担任何责任。\n\n六、联系我们\n如有任何疑问，请通过项目主页(https://github.com/nonameShijian/noname-android-app)反馈。</string>
+    <string name="permission_content_privacy_agreement_full">无名杀App隐私政策以及免责声明\n\n本应用是一个 HTML 项目的运行外壳：它不提供游戏内容本身，只负责加载您自行提供的网页项目。因此本应用的设计前提是——您的数据默认留在您的设备上。\n\n一、我们不收集什么\n本应用不收集个人身份信息，不读取通讯录、短信、通话记录、位置、相册元数据或设备唯一标识，也没有植入任何第三方广告或统计 SDK。我们不要求您注册账号，不记录您的使用行为。\n\n二、数据存放在哪里\n1. 游戏本体、资源包、扩展包、主题包、存档与设置，全部保存在您的设备本地或您指定的目录中。\n2. 本应用不自建服务器，不上传上述数据。联网只发生在您主动触发的以下场合：\n   - 检查与下载游戏资源更新（访问资源源站）\n   - 加载 WebView 中的网页内容（访问您导入项目里引用的站点）\n   - 从 GitHub 获取应用更新信息\n   这些请求的目标由您的项目和设置决定，本应用不从中提取或留存您的信息。\n\n三、权限用途说明\n以下权限均为实现上述功能所必需，不会用于其他目的：\n- 网络与网络状态：下载资源更新、加载网页、检查应用更新\n- 存储（读/写，含图片/音频/视频，随系统版本细分）：读取您导入的项目文件、保存资源包与主题包、导出备份\n- 通知：显示更新下载进度与完成/失败结果\n- 前台服务：在下载或本地服务运行时保持任务不被系统回收\n- 开机自启：来自本地通知插件，用于在设备重启后恢复尚未触发的定时通知\n- 安装应用：安装本应用的更新包\n- 震动：响应网页中的震动 API 调用\n- 悬浮窗：仅在开发者工具窗口悬浮显示时使用\n- 唤醒锁定：长任务执行期间防止设备休眠中断\n\n四、您可以掌控什么\n1. 卸载应用或在系统设置中「清除数据」，即可删除全部本地数据。\n2. 导入的网页项目由您自行提供，本应用不审查其内容，也不上传其中数据。\n3. 资源更新与主题下载均可随时取消或跳过。\n\n五、免责声明\n1. 本项目不附带可运行的游戏内容。您导入的任何 HTML 项目所造成的损失与法律后果，由导入者自行承担。\n2. 网页项目可能包含第三方脚本，其行为不受本应用控制。请仅导入您信任的项目。\n3. 请从项目主页获取本应用。从其他渠道获取的安装包可能被篡改，由此造成的损失开发者不承担责任。\n\n六、联系我们\n有任何疑问或数据相关的请求，请通过项目主页（https://github.com/nonameShijian/noname-android-app）的 Issues 反馈。\n\n本文档最后更新：应用于 1.3.2 版本</string>
     <string name="permission_dialog_title_privacy_agreement">用户隐私协议以及免责声明</string>
     <string name="permission_error_no_shizuku_to_import">无Shizuku权限，无法导入此文件</string>
     <string name="permission_error_no_shizuku_to_share">无Shizuku权限，无法分享此文件</string>
@@ -135,6 +144,7 @@
     <string name="permission_error_storage_permission_denied">用户拒绝存储权限</string>
     <string name="permission_error_video_permission_denied">您已拒绝存储权限，请在设置界面授权以便正常播放视频</string>
     <string name="permission_info_privacy_updated">用户隐私协议以及免责声明已更新</string>
+    <string name="permission_content_privacy_update_notice">【协议已更新 · 第 %1$d 版】\n\n本次更新：按当前版本实际申请的权限，逐项补充了用途说明（原文档只列了其中一部分），并重写了数据存放与联网场景的说明。同时修正了「开机自启」的用途描述：它来自本地通知插件，并非用于恢复联机服务。\n除新增说明外，本应用未改变对您数据的处理方式：仍然不收集个人信息、不上传本地数据、无第三方统计。\n\n重新阅读并同意后即可继续使用。</string>
     <string name="permission_info_read_agreement_completely">请将用户隐私协议以及免责声明阅读完毕</string>
     <string name="permission_require_install_packages">需要允许安装应用权限才能更新应用</string>
     <string name="permission_require_privacy_agreement">请先同意隐私协议以及免责声明才能使用本功能</string>
@@ -234,7 +244,7 @@
     <!-- ============================= -->
     <string name="extract_action_select_type">选择压缩包类型</string>
     <string name="extract_error_archive_invalid">压缩文件不合法，可能被损坏</string>
-    <string name="extract_error_no_gamemain_limit">没有游戏主体时，只能导入本体包或HTML项目包。解压因此停止</string>
+    <string name="extract_error_no_gamemain_limit">没有游戏主体时，只能导入本体包、HTML项目包或主题包。解压因此停止</string>
     <string name="extract_error_process_cancelled">解压失败:&#160;进程取消</string>
     <string name="extract_error_temp_creation_failed">临时文件创建失败，解压停止</string>
     <string name="extract_error_temp_missing_stop">临时文件不存在，解压停止</string>
@@ -256,6 +266,7 @@
     <string name="extract_prompt_password_optional">请输入压缩包密码(可留空)</string>
     <string name="extract_status_encoding_fixed">文件名乱码修复完成</string>
     <string name="extract_status_no_encoding_issue">无文件名乱码</string>
+    <string name="extract_status_separator_fixed">已修正 %1$d 个使用反斜杠分隔的压缩包路径</string>
     <string name="extract_status_temp_deleted">临时文件删除成功</string>
     <string name="extract_warning_confirm_type">请确认压缩包类型，选错无法撤消</string>
     <string name="extract_warning_temp_delete_failed">临时文件删除失败，应用退出后将自动删除！</string>
@@ -370,6 +381,9 @@
     <string name="pref_category_feature_settings">功能设置</string>
     <string name="pref_title_auto_enter_game">自动进入游戏</string>
     <string name="pref_summary_auto_enter_game">以正常方式启动App时，如果目录配置正确，则自动进入游戏</string>
+    <string name="pref_summary_auto_enter_game_use_shortcut">Android 8 及以上请使用版本页的「添加桌面快捷方式」直接进入指定版本</string>
+    <string name="pref_title_night_mode">日夜模式</string>
+    <string name="pref_summary_night_mode">跟随系统 / 浅色 / 深色</string>
     <string name="pref_title_play_splash_animation">播放启动动画</string>
     <string name="pref_summary_play_splash_animation">以正常方式启动App时，将播放启动动画</string>
     <string name="pref_category_theme">主题</string>
@@ -381,6 +395,13 @@
     <string name="pref_dialog_option_xiaowu_icon">小无图标</string>
     <string name="pref_dialog_option_jiaozhu_icon">教主图标</string>
     <string name="pref_title_select_dialog_style">选择弹窗样式</string>
+    <string name="pref_title_dialog_style_source">弹窗样式来源</string>
+    <string name="pref_title_sound_effects">界面音效</string>
+    <string name="pref_summary_sound_effects">点击按钮、操作成功或失败时的提示音；主题包可替换音效文件</string>
+    <string name="pref_dialog_style_source_preset">使用所选弹窗样式</string>
+    <string name="pref_dialog_style_source_theme">跟随主题</string>
+    <string name="pref_summary_dialog_style_source_preset">直接用上面选的预置样式，主题不影响弹窗</string>
+    <string name="pref_summary_dialog_style_source_theme">让当前主题控制弹窗的颜色、字号与圆角（主题没声明的项仍用预置样式）</string>
     <string name="pref_title_reset_tutorial">重置教程(新手引导)</string>
     <string name="pref_title_reset_tutorial_main_page">重置主页面教程</string>
     <string name="pref_summary_reset_tutorial_main_page">重置主页面显示的新手引导</string>
@@ -396,6 +417,8 @@
     <string name="pref_summary_reset_resource_tutorial">重置资源管理页面的新手引导</string>
     <string name="pref_title_reset_version_tutorial">重置版本控制教程</string>
     <string name="pref_summary_reset_version_tutorial">重置版本控制页面的新手引导</string>
+    <string name="pref_title_reset_update_source_tutorial">重置更新源教程</string>
+    <string name="pref_summary_reset_update_source_tutorial">重置更新源页面的新手引导</string>
     <string name="pref_title_reset_extension_tutorial">重置扩展管理教程</string>
     <string name="pref_summary_reset_extension_tutorial">重置扩展管理页面的新手引导</string>
     <string name="pref_title_reset_lan_tutorial">重置局域网联机教程</string>
@@ -555,4 +578,15 @@
     <string name="devtools_prepare_failed_title">DevTools 准备失败</string>
     <string name="devtools_prepare_failed_message">无法获取调试器资源：%1$s\n\n请检查网络后重试。</string>
     <string name="devtools_preparing_message">首次使用需要下载调试器资源（约 25MB），请稍候…</string>
+    <string name="common_source_current">当前</string>
+    <string name="common_action_edit">编辑</string>
+    <string name="tab_update_source">更新源</string>
+    <string name="update_source_empty">还没有更新源，点下方按钮添加</string>
+    <string name="update_source_add">添加更新源</string>
+    <string name="update_source_delete_confirm">确定删除这个更新源吗？</string>
+    <string name="update_source_check">检测更新</string>
+    <string name="update_source_checking">检测中…</string>
+    <string name="update_source_check_failed">检测失败</string>
+    <string name="update_source_state_idle">未检测</string>
+    <string name="update_source_latest_version">最新版本: %1$s</string>
 </resources>

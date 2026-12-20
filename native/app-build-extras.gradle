@@ -73,6 +73,21 @@ ext.postBuildExtras = {
         aaptOptions {
             noCompress "apk"
         }
+
+        // 反射点的 keep 规则集中放在 native/app-keep-rules.pro。
+        // 当前 minifyEnabled=false，这些规则不会生效；等按 FUTURE.md 第七项
+        // 开启 R8 时，它们保证功能模块加载、DialogX 样式、WebView 资源加载
+        // 这些「编译期无提示、运行时才炸」的地方不出问题。
+        buildTypes {
+            release {
+                proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'),
+                        '../native/app-keep-rules.pro', 'proguard-rules.pro'
+            }
+            debug {
+                proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'),
+                        '../native/app-keep-rules.pro', 'proguard-rules.pro'
+            }
+        }
     }
 }
 

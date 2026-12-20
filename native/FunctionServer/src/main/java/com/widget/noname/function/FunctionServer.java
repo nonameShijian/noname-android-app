@@ -55,6 +55,9 @@ import com.widget.noname.common.util.DialogXUtil;
 import com.widget.noname.common.util.NetUtil;
 
 import com.widget.noname.eventbus.ServerIpSetEvent;
+import com.widget.noname.theme.ContrastColors;
+import com.widget.noname.theme.ThemedStyler;
+import com.widget.noname.theme.ThemeResolver;
 import org.greenrobot.eventbus.EventBus;
 
 import java.net.UnknownHostException;
@@ -139,11 +142,19 @@ public class FunctionServer extends BaseFunction implements View.OnClickListener
     public void onViewCreated(View view) {
         super.onViewCreated(view);
 
+        // 整页套主题：联机页原本完全没主题化，换深色主题会是一整块白底。
+        // 启动按钮（start_server_button）在 ThemedStyler 的豁免名单里，
+        // 它的 drawable 与阴影不受影响，只让文字色跟随主题。
+        com.widget.noname.theme.ThemedStyler.applyPageTheme(
+                view, view.getContext(), false);
+
         startButton = view.findViewById(R.id.start_server_button);
         startButton.setTypeface(MyApplication.getTypeface());
         startButton.setOnClickListener(this);
         messageRecyclerView = view.findViewById(R.id.message_recycler);
         adapter = new MessageRecyclerAdapter();
+        // 消息列表直接画在主题面板上，告诉适配器底色好推导文字与高亮色
+        adapter.setBaseBackground(ThemeResolver.Style.surfacePanel(view.getContext()));
         initMessageAdapter();
         adapter.setListener(this);
 
@@ -152,6 +163,12 @@ public class FunctionServer extends BaseFunction implements View.OnClickListener
         messageRecyclerView.setAdapter(adapter);
 
         serverStatusView = view.findViewById(R.id.server_status_red_dot);
+        // 状态圆点与文字改用主题的成功/失败色。
+        //
+        // 原来这四种状态色写死在 red_dot_hint_selector.xml 里
+        // （绿 #4CAF50 / 灰 / 深红 #BA3535 / 亮红 #F40000），主题换不了。
+        // 开启后由 RedDotTextView 按当前状态取主题色。
+        serverStatusView.setThemeColors(true);
 
         if (!isTutorialCompleted()) {
             Runnable action = () -> {

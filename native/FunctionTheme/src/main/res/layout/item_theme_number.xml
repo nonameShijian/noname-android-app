@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+    编辑器里单行数值项（圆角 / 字号）。
+
+    ⚠️ 这里必须用 android.widget.SeekBar，不能用 Material 的 Slider：
+    Slider 内部会构造 TooltipDrawable，要读 colorOnSurfaceVariant 等
+    Material3 主题属性，而功能页所在的主题是 Theme.AppCompat 系，
+    缺少这些属性会直接 InflateException（Failed to resolve attribute at index 3）。
+    SeekBar 是纯平台控件，不依赖 Material 主题属性。
+-->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:gravity="center_vertical"
+    android:orientation="horizontal"
+    android:paddingVertical="6dp">
+
+    <TextView
+        android:id="@+id/tv_number_key"
+        android:layout_width="0dp"
+        android:layout_height="wrap_content"
+        android:layout_weight="1"
+        android:textSize="15sp" />
+
+    <SeekBar
+        android:id="@+id/slider_number"
+        android:layout_width="0dp"
+        android:layout_height="wrap_content"
+        android:layout_weight="2" />
+
+    <TextView
+        android:id="@+id/tv_number_value"
+        android:layout_width="52dp"
+        android:layout_height="wrap_content"
+        android:gravity="end"
+        android:textSize="13sp" />
+</LinearLayout>

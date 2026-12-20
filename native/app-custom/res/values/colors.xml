@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 开发工具窗口的固定配色（刻意不跟随主题，见 devtools_float.xml 的注释） -->
+<resources>
+    <color name="devtools_title_bg">#2C3E50</color>
+</resources>

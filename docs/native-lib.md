@@ -22,8 +22,9 @@ debugApi   files('./src/main/libs/native-lib-debug.aar')
 releaseApi files('./src/main/libs/native-lib-release.aar')
 ```
 
-这样拆分是必要的：release 变体与 debug 变体的产物不同，
-必须按构建类型分别引用，不能统一用 `fileTree` 无差别引入。
+这样拆分是必要的：`native-lib` 的 release 变体会编入正式包专用的强化校验，
+debug aar 里没有。若统一用 `fileTree` 无差别引入，release 构建会拿到 debug aar，
+校验等于没启用，而且不会有任何报错。
 
 | 文件 | 是否入库 | 说明 |
 |---|---|---|

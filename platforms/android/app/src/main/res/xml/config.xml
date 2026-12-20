@@ -1,5 +1,5 @@
 <?xml version='1.0' encoding='utf-8'?>
-<widget id="com.widget.noname" version="1.3.1" xmlns="http://www.w3.org/ns/widgets" xmlns:android="http://schemas.android.com/apk/res/android" xmlns:cdv="http://cordova.apache.org/ns/1.0" xmlns:tools="http://schemas.android.com/tools">
+<widget id="com.widget.noname" version="1.3.2" xmlns="http://www.w3.org/ns/widgets" xmlns:android="http://schemas.android.com/apk/res/android" xmlns:cdv="http://cordova.apache.org/ns/1.0" xmlns:tools="http://schemas.android.com/tools">
     <feature name="Permissions">
         <param name="android-package" value="com.android.plugins.Permissions" />
     </feature>
@@ -127,7 +127,7 @@
     <hook src="hooks/after_prepare/inject_native_extras.js" type="after_prepare" />
     <preference name="StatusBarOverlaysWebView" value="true" />
     <preference name="loglevel" value="DEBUG" />
-    <preference name="android-versionCode" value="103001" />
+    <preference name="android-versionCode" value="103002" />
     <preference name="AndroidWindowSplashScreenAnimatedIcon" value="platforms/android/app/src/main/res/drawable/splash_transparent.png" />
     <preference name="AndroidWindowSplashScreenAnimationDuration" value="0" />
     <preference name="AutoHideSplashScreen" value="true" />

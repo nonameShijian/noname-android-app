@@ -30,7 +30,6 @@ android {
 dependencies {
     implementation project(":Common")
     implementation project(":FunctionLibrary")
-    // implementation project(":GenshinImpactStyle")
 
     testImplementation 'junit:junit:4.13.2'
     androidTestImplementation 'androidx.test.ext:junit:1.1.5'

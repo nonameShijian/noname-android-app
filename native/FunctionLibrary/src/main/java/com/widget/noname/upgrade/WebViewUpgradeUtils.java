@@ -90,6 +90,16 @@ public class WebViewUpgradeUtils implements WebViewUpgradeInterface {
             finish(callback);
         }
         else {
+            // 进程内已经创建过 WebView（例如通过桌面快捷方式直接进入 MainActivity 后再点应用图标回到启动页），
+            // 此时系统 WebView 已初始化，不能再做进程内热替换，否则会抛
+            // "WebView can only be replaced before System WebView init"。
+            // 跳过本次热替换，等下次冷启动时再应用。
+            if (isSystemWebViewInitialized()) {
+                Log.w(TAG, "当前进程已初始化 WebView，跳过本次热替换");
+                WebviewUpgraded = true;
+                finish(callback);
+                return;
+            }
             WebviewUpgraded = true;
 
             if (WebViewUpgradeProgressDialog == null) {
@@ -129,6 +139,16 @@ public class WebViewUpgradeUtils implements WebViewUpgradeInterface {
                     throwable.printStackTrace();
                     // 出错后同样要移除回调，否则下次升级时这个旧回调仍会被触发
                     WebViewUpgrade.removeUpgradeCallback(this);
+
+                    // 极端时序下热替换前 WebView 刚被初始化：跳过本次替换，不算安装失败，
+                    // 保留待安装包，下次冷启动再应用，也不要弹失败对话框。
+                    if (throwable.getMessage() != null
+                            && throwable.getMessage().contains(
+                                    "WebView can only be replaced before System WebView init")) {
+                        Log.w(TAG, "WebView 已被初始化，跳过本次热替换");
+                        finish(callback);
+                        return;
+                    }
 
                     // 待安装的包已失败，必须清掉登记，否则每次启动都会重复失败
                     boolean wasPending = getPendingApkVersion(context) != null;
@@ -368,6 +388,23 @@ public class WebViewUpgradeUtils implements WebViewUpgradeInterface {
         return 0;  // 两个版本号相等
     }
     
+    /**
+     * 当前进程是否已经初始化过系统 WebView。
+     *
+     * <p>放在应用层而不是 WebViewUpgrade 库里，避免维护库的分支；
+     * 这里复用库已经提供的反射接口读取框架的 WebViewFactory provider 实例。
+     */
+    private static boolean isSystemWebViewInitialized() {
+        try {
+            com.norman.webviewup.lib.service.interfaces.IWebViewFactory factory =
+                    com.norman.webviewup.lib.reflect.RuntimeAccess.staticAccess(
+                            com.norman.webviewup.lib.service.interfaces.IWebViewFactory.class);
+            return factory != null && factory.getProviderInstance() != null;
+        } catch (Throwable t) {
+            return false;
+        }
+    }
+
     private void finish(Runnable callback) {
         if (WebViewUpgradeProgressDialog != null) {
             WebViewUpgradeProgressDialog.dismiss();
@@ -641,6 +678,51 @@ public class WebViewUpgradeUtils implements WebViewUpgradeInterface {
             pendingPrefs(context).edit().putString(KEY_DOWNLOADED, sb.toString()).apply();
         }
         return list;
+    }
+
+    /**
+     * 扫描下载目录，把没有登记在下载列表里的 APK 补回记录。
+     *
+     * <p>早期版本只有「待安装」记录、没有下载列表；待安装记录被清掉后，
+     * 文件还在但界面上就看不到了。这里按 APK 本身解析包名/版本后补登记。
+     *
+     * @return 是否补回了新记录
+     */
+    public static boolean recoverOrphanedDownloads(@NonNull Context context) {
+        File dir = new File(context.getFilesDir(), "webview_download");
+        File[] files = dir.listFiles();
+        if (files == null) {
+            return false;
+        }
+        List<String> known = new ArrayList<>();
+        for (DownloadedEntry e : getDownloadedEntries(context)) {
+            known.add(e.apkPath);
+        }
+        boolean changed = false;
+        for (File f : files) {
+            if (!f.isFile() || f.length() <= 0 || !f.getName().endsWith(".apk")) {
+                continue;
+            }
+            String path = f.getAbsolutePath();
+            if (known.contains(path)) {
+                continue;
+            }
+            try {
+                PackageInfo pi = context.getPackageManager().getPackageArchiveInfo(path, 0);
+                if (pi == null || pi.packageName == null) {
+                    continue;
+                }
+                String version = pi.versionName != null
+                        ? pi.versionName : String.valueOf(pi.getLongVersionCode());
+                addDownloadedEntry(context, path, pi.packageName, version, "");
+                known.add(path);
+                changed = true;
+                Log.i(TAG, "恢复未登记的已下载 WebView: " + pi.packageName + " " + version);
+            } catch (Throwable t) {
+                Log.w(TAG, "恢复已下载 WebView 记录失败: " + path, t);
+            }
+        }
+        return changed;
     }
 
     /** 移除一条下载记录（连同文件） */

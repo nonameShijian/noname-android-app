@@ -1,6 +1,7 @@
 package com.widget.noname.function.functionversion.adapter;
 
 import static com.widget.noname.common.util.PagerHelper.SUB_FRAGMENT_ASSET;
+import static com.widget.noname.common.util.PagerHelper.SUB_FRAGMENT_UPDATE_SOURCE;
 import static com.widget.noname.common.util.PagerHelper.SUB_FRAGMENT_EXT_MANAGE;
 import static com.widget.noname.common.util.PagerHelper.SUB_FRAGMENT_VERSION;
 
@@ -52,6 +53,11 @@ public class VersionControlViewPagerAdapter extends FragmentStateAdapter {
                 fragment = new ExtManageFragment();
                 break;
             }
+        case SUB_FRAGMENT_UPDATE_SOURCE: {
+            fragment = new com.widget.noname.function.functionversion.subfragment
+                    .UpdateSourceFragment();
+            break;
+        }
             default:
                 fragment = new EmptyFragment();
                 break;

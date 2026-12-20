@@ -1,0 +1,12 @@
+{
+  "name": "教主主题",
+  "author": "诗笺,教主",
+  "version": "1.0",
+  "icon": "ic_launcher_jiaozhu",
+  "description": "教主主题",
+  "sounds": {
+    "click": "assets/sounds/click.wav",
+    "success": "assets/sounds/success.wav",
+    "error": "assets/sounds/error.wav"
+  }
+}

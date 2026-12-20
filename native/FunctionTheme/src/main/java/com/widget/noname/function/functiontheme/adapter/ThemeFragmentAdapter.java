@@ -1,5 +1,6 @@
 package com.widget.noname.function.functiontheme.adapter;
 
+import static com.widget.noname.common.util.PagerHelper.SUB_FRAGMENT_THEME_EDITOR;
 import static com.widget.noname.common.util.PagerHelper.SUB_FRAGMENT_THEME_SWITCH;
 
 import android.util.Log;
@@ -10,6 +11,7 @@ import androidx.fragment.app.FragmentActivity;
 import androidx.viewpager2.adapter.FragmentStateAdapter;
 
 import com.widget.noname.function.functionlibrary.fragment.EmptyFragment;
+import com.widget.noname.function.functiontheme.subfragment.ThemeEditorFragment;
 import com.widget.noname.function.functiontheme.subfragment.ThemeSwitchFragment;
 
 import java.util.ArrayList;
@@ -39,6 +41,10 @@ public class ThemeFragmentAdapter extends FragmentStateAdapter {
         switch (frag) {
             case SUB_FRAGMENT_THEME_SWITCH: {
                 fragment = new ThemeSwitchFragment();
+                break;
+            }
+            case SUB_FRAGMENT_THEME_EDITOR: {
+                fragment = new ThemeEditorFragment();
                 break;
             }
             default:

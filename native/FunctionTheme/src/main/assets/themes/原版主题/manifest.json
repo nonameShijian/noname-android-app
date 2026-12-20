@@ -1,0 +1,12 @@
+{
+  "name": "原版主题",
+  "author": "诗笺,可乐加冰",
+  "version": "1.0",
+  "icon": "ic_noname_plus_launcher",
+  "description": "原版主题",
+  "sounds": {
+    "click": "assets/sounds/click.wav",
+    "success": "assets/sounds/success.wav",
+    "error": "assets/sounds/error.wav"
+  }
+}

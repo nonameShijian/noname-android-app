@@ -12,4 +12,14 @@
         <item>com.widget.noname.SplashScreenXiaoWuActivity</item>
         <item>com.widget.noname.SplashScreenJiaoZhuActivity</item>
     </string-array>
+    <string-array name="night_mode_options">
+        <item>跟随系统</item>
+        <item>浅色</item>
+        <item>深色</item>
+    </string-array>
+    <string-array name="night_mode_values">
+        <item>follow_system</item>
+        <item>light</item>
+        <item>dark</item>
+    </string-array>
 </resources>

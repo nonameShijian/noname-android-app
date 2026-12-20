@@ -20,6 +20,7 @@
     <string name="tutorial_page_import_manual_dir">导入按钮——添加目录界面</string>
     <string name="tutorial_page_import_migration">导入按钮——迁移界面</string>
     <string name="tutorial_page_version_asset">版本按钮——资源界面</string>
+    <string name="tutorial_page_version_update_source">版本按钮——更新源</string>
     <string name="tutorial_page_version_control">版本按钮——版本界面</string>
     <string name="tutorial_page_version_ext_manage">版本按钮——扩展界面</string>
     <string name="tutorial_page_theme_switch">主题按钮——主题管理</string>
@@ -31,7 +32,7 @@
     <string name="tutorial_launch_05">在主页面的右下角显示本应用的版本号，其中内测版和正式版的版本号可能不同。</string>
 
     <!-- ===== 开始按钮 ===== -->
-    <string name="tutorial_gameshell_01">点击开始按钮后，会检测游戏文件，如果配置正确即可启动游戏。\n\n设置页面中有“自动进入游戏”设置，开启后，如果配置正确则会立即进入游戏而不是处于主页面。</string>
+    <string name="tutorial_gameshell_01">点击开始按钮后，会检测游戏文件，如果配置正确即可启动游戏。\n\nAndroid 8 及以上推荐在版本页对某个版本使用「添加桌面快捷方式」直接进入指定版本；「自动进入游戏」设置在这些系统上已停用。Android 8 以下仍可在设置中开启「自动进入游戏」。</string>
     <string name="tutorial_gameshell_03">需要注意的是，启动游戏指的是启动你设置为游戏主体的那个HTML项目。\n所以你必须先导入一个完整的HTML项目，再设置为游戏主体，才可以正常启动游戏。\n，如果因您主动导入的任何HTML项目文件造成的任何损失和法律后果，开发者不承担任何责任。\n\n您可以通过使用本App打开压缩包的方式导入一个html项目，并且可以在版本按钮的版本子页面设置游戏主体。</string>
 
     <!-- ===== 联机按钮 ===== -->
@@ -60,9 +61,14 @@
     <string name="tutorial_version_asset_02">版本更新功能会自动从网络请求更新内容，手动点击后会进行更新提示和下载导入等操作。\n更新将会从api.github.com获取版本信息，这个网站有未登录每小时60次的限制。\n\n从github下载文件较慢，可自行去设置页面手动设置github下载加速地址，此方面信息需要自行寻找下载加速地址转换连接取前缀并在设置页面中进行配置，因为如果提供固定的更新源很有可能会以薅羊毛为由被封禁。\n下载完成后，会提示导入压缩包，此操作与导入本地压缩包的步骤一致。</string>
     <string name="tutorial_version_asset_04">点击此处可以配置更新源。</string>
 
+    <!-- ===== 版本按钮——更新源 ===== -->
+    <string name="tutorial_update_source_01">更新源页面以卡片列出所有更新源，默认内置源为 libnoname/noname。每个源都可以单独检测更新、编辑和删除，也可以点击底部「添加更新源」新增源。\n\n更新源指向 GitHub 仓库的 Releases。检测到新版本后会弹出更新日志，确认后下载对应压缩包并交给导入流程；下载的只是资源包，导入路径仍由你在导入流程中选择。</string>
+    <string name="tutorial_update_source_02">不同更新源可以同时下载：正在下载的源会显示「正在下载」并暂时禁用检测按钮，其它源仍可继续检测和下载。通知栏会合并显示所有任务的总进度；取消下载会结束所有正在进行的下载。\n\n如果仓库没有发布 Release 或网络失败，卡片上会显示检测失败原因。</string>
+
     <!-- ===== 版本按钮——版本界面 ===== -->
-    <string name="tutorial_version_control_01">资源界面中，您可以查看当前所有游戏主体的资源路径信息，并且可以进行设为主体和删除操作。</string>
-    <string name="tutorial_version_control_02">由于WebView的数据与游戏主体目录有名称上的绑定，所以暂时不支持已有的游戏主体进行重命名操作。\n\n在低版本安卓中，支持读取Documents/noname下的文件夹作为游戏主体。\n您还可以通过外部文件管理器复制或移动文件夹到本应用的files文件夹下作为一个独立的游戏主体。\n如果要删除一个游戏主体，请确认是否有需要备份保留的内容，删除操作不能撤销。</string>
+    <string name="tutorial_version_control_01">版本页面列出已导入的所有游戏主体。卡片左侧显示项目图标（优先从 HTML 的 manifest / link rel=icon 中提取，取不到时使用当前主题的应用图标）；当前使用的主体用主题主色描边标出；无名杀本体还会显示读取自 game/update.js 的版本号。\n\n点击卡片可以进行设置为主体、打开目录、添加桌面快捷方式、删除等操作。</string>
+    <string name="tutorial_version_control_02">「添加桌面快捷方式」可为指定版本创建桌面快捷方式，Android 8 及以上会由系统弹窗确认。点击快捷方式会直接进入该版本；如果该版本已在后台运行会恢复当前界面，切换版本时会自动切换并隔离 WebView 数据目录。\n\nAndroid 8 及以上不再提供「自动进入游戏」设置，改由快捷方式直达指定版本；Android 8 以下仍可在设置中开启自动进入游戏。</string>
+    <string name="tutorial_version_control_03">由于WebView的数据与游戏主体目录有名称上的绑定，所以暂时不支持已有的游戏主体进行重命名操作。\n\n在低版本安卓中，支持读取Documents/noname下的文件夹作为游戏主体。\n您还可以通过外部文件管理器复制或移动文件夹到本应用的files文件夹下作为一个独立的游戏主体。\n如果要删除一个游戏主体，请确认是否有需要备份保留的内容，删除操作不能撤销。</string>
 
     <!-- ===== 版本按钮——扩展界面 ===== -->
     <string name="tutorial_version_ext_manage_01">扩展界面中，您可以查看当前设定的,衍生于libnoname/noname仓库的游戏主体的文件夹目录下的所有扩展信息，并且可以进行开启、关闭和删除操作。</string>
@@ -71,5 +77,10 @@
     <!-- ===== 主题按钮——主题管理 ===== -->
     <string name="tutorial_theme_switch_01">主题管理界面将显示您所有的主题信息。\n您可以点击使用某个主题或**长按删除某个主题**，也可以通过底部按钮或应用外部导入第三方主题。</string>
     <string name="tutorial_theme_switch_02">由于主题写法每个版本不固定，您可以通过[项目主页](https://github.com/nonameShijian/noname-android-app)来查看最新版本的主题写法</string>
+    <string name="tutorial_page_theme_editor">主题编辑器——改颜色、字体、音效</string>
+    <string name="tutorial_theme_editor_01">编辑器分六个页签：**信息**（描述/作者/版本）、**资源**（背景图、视频、字体、音效）、**字号**、**形状**（圆角、阴影、间距、图标大小）、**浅色**、**深色**。\n右侧实时预览改动效果。</string>
+    <string name="tutorial_theme_editor_02">内置主题（默认主题、原版主题等）是只读的，改动会在更新时被覆盖。\n想自定义请点「新增主题」：会基于当前主题复制一份，之后在副本上随便改。</string>
+    <string name="tutorial_theme_editor_03">**浅色**和**深色**两页是同一批颜色键，分别对应系统日间/夜间模式。\n只改深色页、不改浅色页，开关系统深色模式时就会看到两套不一致的配色。</string>
+    <string name="tutorial_theme_editor_04">改完点右上角**保存**。\n「还原」丢弃本次改动，回到上次保存的状态。</string>
 
 </resources>

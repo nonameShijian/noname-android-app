@@ -14,8 +14,8 @@
 
         <com.google.android.material.textfield.TextInputLayout
             android:id="@+id/input_layout_configname"
-            app:hintTextColor="@color/hint_text_color"
-            android:textColorHint="@color/hint_text_color"
+            app:hintTextColor="@color/dialog_hint_text"
+            android:textColorHint="@color/dialog_hint_text"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginBottom="4dp"
@@ -23,7 +23,7 @@
 
             <com.google.android.material.textfield.TextInputEditText
                 android:id="@+id/edit_text_configname"
-                android:textColor="@android:color/black"
+                android:textColor="@color/dialog_input_text"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content" />
 
@@ -31,8 +31,8 @@
 
         <com.google.android.material.textfield.TextInputLayout
             android:id="@+id/input_layout_username"
-            app:hintTextColor="@color/hint_text_color"
-            android:textColorHint="@color/hint_text_color"
+            app:hintTextColor="@color/dialog_hint_text"
+            android:textColorHint="@color/dialog_hint_text"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginVertical="4dp"
@@ -40,7 +40,7 @@
 
             <com.google.android.material.textfield.TextInputEditText
                 android:id="@+id/edit_text_username"
-                android:textColor="@android:color/black"
+                android:textColor="@color/dialog_input_text"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content" />
 
@@ -48,8 +48,8 @@
 
         <com.google.android.material.textfield.TextInputLayout
             android:id="@+id/input_layout_repo"
-            app:hintTextColor="@color/hint_text_color"
-            android:textColorHint="@color/hint_text_color"
+            app:hintTextColor="@color/dialog_hint_text"
+            android:textColorHint="@color/dialog_hint_text"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginVertical="4dp"
@@ -57,7 +57,7 @@
 
             <com.google.android.material.textfield.TextInputEditText
                 android:id="@+id/edit_text_repo"
-                android:textColor="@android:color/black"
+                android:textColor="@color/dialog_input_text"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content" />
 
@@ -65,8 +65,8 @@
 
         <com.google.android.material.textfield.TextInputLayout
             android:id="@+id/input_layout_branch"
-            app:hintTextColor="@color/hint_text_color"
-            android:textColorHint="@color/hint_text_color"
+            app:hintTextColor="@color/dialog_hint_text"
+            android:textColorHint="@color/dialog_hint_text"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginVertical="4dp"
@@ -74,7 +74,7 @@
 
             <com.google.android.material.textfield.TextInputEditText
                 android:id="@+id/edit_text_branch"
-                android:textColor="@android:color/black"
+                android:textColor="@color/dialog_input_text"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content" />
 
@@ -82,8 +82,8 @@
 
         <com.google.android.material.textfield.TextInputLayout
             android:id="@+id/input_layout_filename"
-            app:hintTextColor="@color/hint_text_color"
-            android:textColorHint="@color/hint_text_color"
+            app:hintTextColor="@color/dialog_hint_text"
+            android:textColorHint="@color/dialog_hint_text"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginVertical="4dp"
@@ -91,7 +91,7 @@
 
             <com.google.android.material.textfield.TextInputEditText
                 android:id="@+id/edit_text_filename"
-                android:textColor="@android:color/black"
+                android:textColor="@color/dialog_input_text"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content" />
 

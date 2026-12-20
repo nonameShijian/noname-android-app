@@ -11,24 +11,28 @@ import android.content.Intent;
 import android.content.pm.ApplicationInfo;
 import android.content.pm.PackageManager;
 import android.graphics.drawable.Drawable;
+import android.os.Build;
 import android.os.Bundle;
+import android.view.View;
 
 import androidx.annotation.NonNull;
+import androidx.annotation.Nullable;
 import androidx.preference.EditTextPreference;
 import androidx.preference.ListPreference;
 import androidx.preference.Preference;
 import androidx.preference.SeekBarPreference;
 import androidx.preference.SwitchPreference;
 
-import com.kongzue.dialogx.DialogX;
 import com.kongzue.dialogx.dialogs.MessageDialog;
-import com.kongzue.dialogx.interfaces.DialogXStyle;
-import com.kongzue.dialogx.style.MaterialStyle;
 import com.norman.webviewup.lib.WebViewUpgrade;
 import com.widget.noname.common.util.FileConstant;
 import com.widget.noname.upgrade.WebViewSelectionActivity;
 import com.widget.noname.Settings;
+import com.widget.noname.function.functionsettings.preference.ThemePreferenceLayouts;
+import com.widget.noname.theme.ThemeResolver;
+import com.widget.noname.theme.ThemedStyler;
 import com.widget.noname.common.util.TutorialConstant;
+import com.widget.noname.tutorial.TutorialDirector;
 import com.widget.noname.function.functionsettings.R;
 import com.widget.noname.function.functionsettings.preference.DialogXPreferenceFragmentCompat;
 import com.widget.noname.upgrade.WebViewUpgradeUtils;
@@ -48,6 +52,35 @@ public class SettingsFragment extends DialogXPreferenceFragmentCompat implements
         syncSettingsWithUI();
     }
 
+    @Override
+    public void onViewCreated(@NonNull View view, @Nullable Bundle savedInstanceState) {
+        super.onViewCreated(view, savedInstanceState);
+        applyThemeColors(view);
+    }
+
+    /**
+     * 设置页套主题色。
+     *
+     * <p>先说清楚限制：androidx.preference 1.2.1 的 {@link Preference} <b>没有</b>
+     * {@code setTitleTextColor} / {@code setSummaryTextColor}（本项目用的版本取不到），
+     * 单条 preference 的标题 / 摘要颜色只能在自定义 layout 里写
+     * {@code android:textColor="?android:attr/textColorPrimary"} 才能跟随。
+     *
+     * <p>所以这一步先把「底色」这一层做对：状态栏下方的列表容器填主题背景色。
+     * 深色主题下不会再出现「一整块白底」。条目文字颜色需要改成
+     * {@code Preference#setLayoutResource} 才能彻底跟随，属于后续工作。
+     *
+     * <p>另外设置页依赖的弹窗（下拉选择）已由阶段 2 的主题弹窗覆盖。
+     */
+    private void applyThemeColors(View view) {
+        Context context = requireContext();
+        // 设置页和主界面一样，是浮在用户背景图上的半透明面板，不是白底页面。
+        // 之前这里用的是 background（白色），结果默认主题下设置页变成一块白底，
+        // 与原布局（function_container_background = #66000000 半透明深色）不一致。
+        ThemedStyler.panel(view, context);
+        ThemePreferenceLayouts.apply(this, context, true);
+    }
+
     // 同步设置
     private void syncSettingsWithUI() {
         // 更新设置
@@ -62,6 +95,12 @@ public class SettingsFragment extends DialogXPreferenceFragmentCompat implements
         if (protocolPreference != null) {
             protocolPreference.setValue(Settings.getProtocol());
             protocolPreference.setOnPreferenceChangeListener(this);
+        }
+
+        // 日夜模式
+        androidx.preference.ListPreference nightModePreference = findPreference("night_mode");
+        if (nightModePreference != null) {
+            nightModePreference.setOnPreferenceChangeListener(this);
         }
 
         EditTextPreference domainPreference = findPreference(Settings.KEY_HOSTNAME);
@@ -116,8 +155,16 @@ public class SettingsFragment extends DialogXPreferenceFragmentCompat implements
         // 功能设置
         SwitchPreference autoStartPreference = findPreference(Settings.KEY_AUTO_START);
         if (autoStartPreference != null) {
-            autoStartPreference.setChecked(Settings.getAutoStart());
-            autoStartPreference.setOnPreferenceChangeListener(this);
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                // Android 8+ 有固定快捷方式，自动进入游戏改为快捷方式直达，这项禁用并提示
+                autoStartPreference.setChecked(false);
+                autoStartPreference.setEnabled(false);
+                autoStartPreference.setSummary(com.widget.noname.function.functionlibrary.R
+                        .string.pref_summary_auto_enter_game_use_shortcut);
+            } else {
+                autoStartPreference.setChecked(Settings.getAutoStart());
+                autoStartPreference.setOnPreferenceChangeListener(this);
+            }
         }
 
         SwitchPreference splashScreenPreference = findPreference(Settings.KEY_SPLASH_SCREEN);
@@ -134,6 +181,18 @@ public class SettingsFragment extends DialogXPreferenceFragmentCompat implements
             dialogThemePreference.setOnPreferenceChangeListener(this);
         }
 
+        ListPreference dialogStyleSourcePreference = findPreference(Settings.KEY_DIALOG_STYLE_SOURCE);
+        if (dialogStyleSourcePreference != null) {
+            dialogStyleSourcePreference.setValue(Settings.getDialogStyleSource());
+            dialogStyleSourcePreference.setOnPreferenceChangeListener(this);
+        }
+
+        SwitchPreference soundEffectsPreference = findPreference(Settings.KEY_SOUND_EFFECTS);
+        if (soundEffectsPreference != null) {
+            soundEffectsPreference.setChecked(Settings.getSoundEffectsEnabled());
+            soundEffectsPreference.setOnPreferenceChangeListener(this);
+        }
+
         // 设置所有教程的点击监听
         for (Map.Entry<String, String> entry : tutorialMap.entrySet()) {
             Preference preference = findPreference(entry.getKey());
@@ -144,7 +203,11 @@ public class SettingsFragment extends DialogXPreferenceFragmentCompat implements
                             .setTitle(com.widget.noname.function.functionlibrary.R.string.common_tip)
                             .setMessage(getString(com.widget.noname.function.functionlibrary.R.string.common_dialog_confirm_preference_change, preference.getTitle()))
                             .setOkButton(android.R.string.ok, (baseDialog, view) -> {
+                                // 两套存储都要重置：TutorialConstant 写的是历史不带版本号的 key，
+                                // TutorialDirector 读的是带版本号的 key（联机 / 主题等教程走这条）。
+                                // 只重置前者会导致这些教程点了没反应。
                                 TutorialConstant.resetTutorial(tutorialKey, requireContext());
+                                TutorialDirector.reset(requireContext(), tutorialKey);
                                 tip(getString(com.widget.noname.function.functionlibrary.R.string.common_toast_preference_changed, preference.getTitle())).iconSuccess().show();
                                 return false;
                             })
@@ -165,6 +228,12 @@ public class SettingsFragment extends DialogXPreferenceFragmentCompat implements
     @Override
     public boolean onPreferenceChange(@NonNull Preference preference, Object newValue) {
         switch (preference.getKey()) {
+            case "night_mode": {
+                Settings.setNightMode((String) newValue);
+                // 立刻切入对应模式；Activity 会因配置变更重建
+                Settings.applyNightMode();
+                return true;
+            }
             case Settings.KEY_PROTOCOL: {
                 Settings.setProtocol((String) newValue);
                 // 因为先加载http/file的indexeddb后切换协议到另一个，会加载不了数据库，所以暂时只能重启
@@ -188,6 +257,9 @@ public class SettingsFragment extends DialogXPreferenceFragmentCompat implements
                 return true;
             }
             case Settings.KEY_AUTO_START: {
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                    return false;
+                }
                 Settings.setAutoStart((boolean) newValue);
                 return true;
             }
@@ -205,12 +277,29 @@ public class SettingsFragment extends DialogXPreferenceFragmentCompat implements
             }
             case Settings.KEY_DIALOG_THEME: {
                 Settings.setDialogTheme((String) newValue);
-                try {
-                    DialogX.globalStyle = (DialogXStyle) Class.forName(Settings.getDialogTheme()).getMethod("style").invoke(null);
+                // 与启动时共用同一份加载逻辑，避免两处行为不一致
+                if (com.widget.noname.MyApplication.applyDialogTheme()) {
                     tip(com.widget.noname.function.functionlibrary.R.string.common_toast_dialog_style_changed).iconSuccess().show();
-                } catch (Exception e) {
-                    DialogX.globalStyle = MaterialStyle.style();
+                } else {
                     tip(com.widget.noname.function.functionlibrary.R.string.common_error_dialog_style_failed).iconError().show();
+                }
+                return true;
+            }
+            case Settings.KEY_DIALOG_STYLE_SOURCE: {
+                Settings.setDialogStyleSource((String) newValue);
+                // 重新应用一次：切到「跟随主题」要叠上覆盖值，切回「预设」要复位
+                com.widget.noname.MyApplication.applyDialogTheme();
+                tip(com.widget.noname.function.functionlibrary.R.string.common_toast_dialog_style_changed).iconSuccess().show();
+                return true;
+            }
+            case Settings.KEY_SOUND_EFFECTS: {
+                Settings.setSoundEffectsEnabled((boolean) newValue);
+                // 关掉时立刻释放 SoundPool，不必等到下次播放
+                if (!(boolean) newValue) {
+                    com.widget.noname.theme.SoundEffects.reloadAndPreload(requireContext());
+                } else {
+                    // 打开时播一声，让用户听到效果
+                    com.widget.noname.theme.SoundEffects.playSuccess(requireContext());
                 }
                 return true;
             }
@@ -265,64 +354,6 @@ public class SettingsFragment extends DialogXPreferenceFragmentCompat implements
                 getContext().startActivity(intent);
                 break;
             }
-//            case Settings.KEY_CUSTOM_THEMES: {
-//                Settings.chooseTheme();
-//                CustomDialogBuilder.Config config = new CustomDialogBuilder.Config(
-//                        com.widght.noname.dialogx.genshinimpact.R.layout.dialog_genshinimpact_light_layout,
-//                        com.widght.noname.dialogx.genshinimpact.R.id.dialog_title,
-//                        com.widght.noname.dialogx.genshinimpact.R.id.dialog_message,
-//                        com.widght.noname.dialogx.genshinimpact.R.id.dialog_main,
-//                        com.widght.noname.dialogx.genshinimpact.R.id.dialog_ok_button,
-//                        com.widght.noname.dialogx.genshinimpact.R.id.dialog_cancel_button
-//                );
-//                CustomDialogBuilder builder = new CustomDialogBuilder(getContext(), config)
-//                        .setTitle("标题1111")
-//                        .setMessage("信息2222")
-//                        .setOkClickListener((dialog, v) -> {
-//                            dialog.dismiss();
-//                        })
-//                        .setCancelClickListener((dialog, v) -> {
-//                            dialog.dismiss();
-//                        })
-//                        .build(CustomDialogBuilder.DialogType.Web)
-//                        .setOnDialogViewCreatedListener((view, type) -> {
-//                            WebView webView = (WebView) view;
-//                            webView.loadUrl("https://www.bilibili.com/");
-//                        });
-//                        .build(CustomDialogBuilder.DialogType.Video)
-//                        .setOnDialogViewCreatedListener((view, type) -> {
-//                            VideoView videoView = (VideoView) view;
-//                            LinearLayout.LayoutParams layoutParams = new LinearLayout.LayoutParams(
-//                                    LinearLayout.LayoutParams.MATCH_PARENT,
-//                                    400
-//                            );
-//                            videoView.setLayoutParams(layoutParams);
-//                            videoView.setVideoURI(Uri.parse("android.resource://" + getContext().getPackageName() + "/" + com.widget.noname.function.functionlibrary.R.raw.splash_video_xiaowu));
-//                            videoView.start();
-//                        });
-//                        .build(CustomDialogBuilder.DialogType.List)
-//                        .setOnDialogViewCreatedListener((view, type) -> {
-//                            ListView listView = (ListView) view;
-//                            LinearLayout.LayoutParams layoutParams = new LinearLayout.LayoutParams(
-//                                    LinearLayout.LayoutParams.MATCH_PARENT,
-//                                    400
-//                            );
-//                            listView.setLayoutParams(layoutParams);
-//                            var data = List.of(
-//                                    "Apple", "Banana", "Orange", "Watermelon",
-//                                    "Pear", "Grape", "Pineapple", "Strawberry", "Cherry", "Mango",
-//                                    "Apple", "Banana", "Orange", "Watermelon", "Pear", "Grape",
-//                                    "Pineapple", "Strawberry", "Cherry", "Mango"
-//                            );
-//                            listView.setAdapter(new ArrayAdapter<>(
-//                                    getContext(),
-//                                    android.R.layout.simple_list_item_1,
-//                                    data
-//                            ));
-//                        });
-//                builder.show();
-//                break;
-//            }
         }
         return false;
     }
@@ -476,6 +507,7 @@ public class SettingsFragment extends DialogXPreferenceFragmentCompat implements
         put("reset_tutorial_in_migration_fragment", TutorialConstant.TUTORIAL_IN_FUNCTION_IMPORT_MIGRATION_FRAGMENT);
         put("reset_tutorial_in_asset_fragment", TutorialConstant.TUTORIAL_IN_FUNCTION_VERSION_ASSET_FRAGMENT);
         put("reset_tutorial_in_version_control_fragment", TutorialConstant.TUTORIAL_IN_FUNCTION_VERSION_VERSION_CONTROL_FRAGMENT);
+        put("reset_tutorial_in_update_source_fragment", TutorialConstant.TUTORIAL_IN_FUNCTION_VERSION_UPDATE_SOURCE_FRAGMENT);
         put("reset_tutorial_in_ext_manage_fragment", TutorialConstant.TUTORIAL_IN_FUNCTION_VERSION_VERSION_EXT_MANAGE_FRAGMENT);
         put("reset_tutorial_in_theme_switch_fragment", TutorialConstant.TUTORIAL_IN_FUNCTION_THEME_THEME_SWITCH_FRAGMENT);
     }};

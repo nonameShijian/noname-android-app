@@ -6,12 +6,12 @@
     android:orientation="vertical"
     android:background="@android:color/black">
 
-    <!-- 标题栏 -->
+    <!-- 标题栏：这是播放器的自有颜色，不跟随主题（视频要有一致的中性观感） -->
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="56dp"
         android:orientation="horizontal"
-        android:background="#1A1A1A"
+        android:background="@color/theme_player_bar"
         android:gravity="center_vertical"
         android:paddingHorizontal="16dp">
 

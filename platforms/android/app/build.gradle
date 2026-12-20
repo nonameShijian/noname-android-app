@@ -281,6 +281,9 @@ android {
                 keyPassword = ""
                 storeFile = null
                 storePassword = ""
+                    // AGP 默认只做 v1 + v2；v3 需要显式打开。
+                    // v3 带签名证书轮换/撤销能力，Android 9+ 会优先验 v3。
+                    enableV3Signing = true
             }
         }
         buildTypes {

@@ -5,7 +5,6 @@
     <data>
         <import type="com.widget.noname.function.functionversion.subfragment.AssetFragment" />
         <import type="com.widget.noname.function.functionversion.databinding.AssetFragmentData" />
-        <import type="android.widget.RadioGroup.OnCheckedChangeListener" />
         <import type="android.view.View" />
         <variable name="data" type="com.widget.noname.function.functionversion.databinding.AssetFragmentData" />
     </data>
@@ -17,24 +16,12 @@
         android:padding="10dp"
         tools:ignore="HardcodedText">
 
-        <TextView
-            android:id="@+id/tv_asset_path"
-            style="@style/asset_fragment_text_style"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:text="@{@string/common_resource_path + data.assetPath}" />
 
-        <TextView
-            style="@style/asset_fragment_text_style"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:text="@{@string/common_resource_version + data.version}" />
 
-        <TextView
-            style="@style/asset_fragment_text_style"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:text="@{@string/common_resource_size + (data.assetSize ?? @string/common_progress_loading)}" />
 
         <LinearLayout
             android:layout_width="match_parent"
@@ -43,43 +30,17 @@
             android:orientation="vertical"
             android:padding="10dp">
 
-            <RadioGroup
-                android:id="@+id/radio_group_update"
+    <LinearLayout
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:gravity="center_vertical"
+    android:gravity="center_vertical"
                 android:orientation="horizontal">
 
-                <TextView
-                    style="@style/asset_fragment_text_style"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:text="@string/common_resource_update_source" />
 
-                <RadioButton
-                    android:id="@+id/ratio_button_github"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:checked="@{AssetFragment.DEFAULT_UPDATE_URL_GITHUB.equals(data.updateUri)}"
-                    android:text="@{data.configName}" />
 
-<!--                <RadioButton-->
-<!--                    android:id="@+id/ratio_button_gitee"-->
-<!--                    android:layout_width="wrap_content"-->
-<!--                    android:layout_height="wrap_content"-->
-<!--                    android:checked="@{AssetFragment.UPDATE_URL_GITLAB.equals(data.updateUri)}"-->
-<!--                    android:text="Gitlab" />-->
 
-                <View
-                    android:layout_width="0dp"
-                    android:layout_height="1dp"
-                    android:layout_weight="1" />
 
-                <Button
-                    android:id="@+id/button_config_update_source"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:text="@string/common_resource_configure_update_source" />
+
 
                 <CheckBox
                     android:layout_width="wrap_content"
@@ -89,8 +50,6 @@
                     android:checked="@{data.updateStatus != AssetFragmentData.STATUS_NEWEST}"
                     android:visibility="@{data.updateStatus == AssetFragmentData.STATUS_NEWEST ? View.VISIBLE : View.GONE}" />
 
-                <TextView
-                    style="@style/asset_fragment_text_style"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:text="@{data.downloadProgress}" />
@@ -101,10 +60,8 @@
                     android:layout_height="wrap_content"
                     android:enabled="@{data.canUpdate}"
                     android:text="@{data.updateBtnStr}" />
-            </RadioGroup>
+            </LinearLayout>
 
-            <TextView
-                style="@style/asset_fragment_text_style"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:clickable="true"

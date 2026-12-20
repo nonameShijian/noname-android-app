@@ -9,6 +9,7 @@ import android.animation.AnimatorSet;
 import android.animation.ValueAnimator;
 import android.annotation.SuppressLint;
 import android.app.Activity;
+import android.content.ComponentName;
 import android.app.NotificationManager;
 import android.content.Context;
 import android.content.Intent;
@@ -64,6 +65,7 @@ import com.widget.noname.decompress.DecompressCallback;
 import com.widget.noname.decompress.DecompressHelper;
 import com.widget.noname.eventbus.ActivityResultEvent;
 import com.widget.noname.eventbus.EnableImportedExtensionEvent;
+import com.widget.noname.eventbus.GameStartEvent;
 import com.widget.noname.eventbus.SettingsChangeEvent;
 import com.widget.noname.eventbus.UriReceivedEvent;
 import com.widget.noname.function.FunctionBean;
@@ -80,6 +82,7 @@ import com.widget.noname.okhttp.HostsDns;
 import com.widget.noname.common.util.DialogXUtil;
 import com.widget.noname.common.util.FileUtil;
 import com.widget.noname.util.GitHubUtil;
+import com.widget.noname.util.VersionShortcutUtil;
 import com.widget.noname.common.util.NodeUtil;
 import com.widget.noname.common.util.ShizukuUtil;
 import com.widget.noname.util.ShizukuServiceInstaller;
@@ -149,6 +152,13 @@ public class LaunchActivity extends WebViewUpgradeAppCompatActivity implements V
 
     @Override
     public void onCreate(Bundle savedInstanceState) {
+        // WebView 数据目录后缀必须在本进程创建第一个 WebView 之前设置。
+        // 不再交给 MyApplication（那里读到的是启动时的旧主体），这里按当前主体设置。
+        String dataDirGamePath = MMKV.defaultMMKV().getString(FileConstant.GAME_PATH_KEY, null);
+        com.widget.noname.util.WebViewDataDir.ensureApplied(
+                dataDirGamePath == null || dataDirGamePath.isEmpty()
+                        ? null : new File(dataDirGamePath).getName());
+
         super.onCreate(savedInstanceState);
 
         GitHubUtil.init(this);
@@ -169,6 +179,8 @@ public class LaunchActivity extends WebViewUpgradeAppCompatActivity implements V
         setBackgroundImage();
 
         functionContainer = findViewById(R.id.function_container);
+        // 功能页容器是盖在用户背景图上的面板：颜色 / 圆角跟随主题
+        com.widget.noname.theme.ThemedStyler.panel(functionContainer, this);
         lunchViewContainer = findViewById(R.id.main_view);
 
         findViewById(R.id.root_view).setOnClickListener(v -> {
@@ -218,7 +230,8 @@ public class LaunchActivity extends WebViewUpgradeAppCompatActivity implements V
 
             @Override
             public void onProgress(int percent) {
-                viewModel.postLogEvent(getString(R.string.import_status_progress, percent));
+                // 原地更新「导入进度」这一行，不追加新日志
+                viewModel.postProgressEvent(getString(R.string.import_status_progress, percent));
             }
 
             @Override
@@ -333,7 +346,11 @@ public class LaunchActivity extends WebViewUpgradeAppCompatActivity implements V
 
             @Override
             public void onProgressUpdate(String currentFile, long completedBytes, long totalBytes) {
-
+                if (currentFile != null && !currentFile.isEmpty()) {
+                    // 原地更新「正在解压」这一行，不按文件 / 轮询追加日志
+                    viewModel.postCurrentFileEvent(
+                            getString(R.string.extract_progress_unpacking_file, currentFile));
+                }
             }
         };
         decompressHelper = new DecompressHelper(this, callback);
@@ -347,7 +364,7 @@ public class LaunchActivity extends WebViewUpgradeAppCompatActivity implements V
 
         String GameRootPath = MMKV.defaultMMKV().getString(FileConstant.GAME_PATH_KEY, null);
         if (GameRootPath != null) {
-            nativeLib.initializeWebViewFileSystemLoader(this, GameRootPath);
+            com.widget.noname.util.GameFileSystemLoader.ensureInitialized(this, GameRootPath);
             if (Build.VERSION.SDK_INT < Build.VERSION_CODES.P) {
                 boolean needTip = getSharedPreferences(FileConstant.PREFS_NAME, MODE_PRIVATE)
                         .getBoolean("AndroidVersionPTip", false);
@@ -436,11 +453,20 @@ public class LaunchActivity extends WebViewUpgradeAppCompatActivity implements V
                 File themePackageDir = new File(appContext.getFilesDir(), ThemeIntegrity.THEME_PACKAGE_DIR);
                 String[] themeFolders = {"原版主题", "小无主题", "教主主题", "默认主题"};
                 for (String folderName : themeFolders) {
+                    // 被用户定制过的主题不删：上面 isIntact 已按主题逐个跳过判定，
+                    // 这里也必须一致，否则「校验说某个主题要重放」时会把它连同
+                    // 用户的修改一起删掉。
+                    if (ThemeIntegrity.isCustomized(appContext, folderName)) {
+                        Log.d(TAG, "跳过被定制的内置主题: " + folderName);
+                        continue;
+                    }
                     File themeFolder = new File(themePackageDir, folderName);
                     if (themeFolder.exists()) {
                         FileUtil.deleteFolderRecursively(themeFolder);
                     }
                 }
+                // 只覆盖未定制的主题；已存在且被定制的目录不会被覆盖，
+                // 因为 copyAssetFolder 遇到已存在目录是合并而不是替换。
                 FileUtil.copyAssetFolder(appContext.getAssets(), "themes",
                         themePackageDir.getAbsolutePath());
                 Log.d(TAG, "内置主题已重新释放，耗时 " + (System.currentTimeMillis() - t0) + "ms");
@@ -485,24 +511,33 @@ public class LaunchActivity extends WebViewUpgradeAppCompatActivity implements V
         // 未阅读或同意过隐私协议
         if (!Settings.hasAgreedToPrivacyPolicy()) {
             // waitDialog.doDismiss();
-            MessageDialog dialog = Settings.getPrivacyPolicyDialog();
+            // 区分「首次」与「政策更新过」：文案不同，用户才知道为什么要再看一遍。
+            // 判断依据是 MMKV 里存的上次同意版本（老用户没有版本号会走到这里）。
+            int lastVersion = Settings.getLastAgreedPrivacyVersion();
+            boolean isUpdate = lastVersion > 0;
+            int currentVersion = Settings.getPrivacyPolicyVersion();
+
+            String title;
+            String content;
+            if (isUpdate) {
+                title = getString(R.string.permission_dialog_title_privacy_agreement);
+                // 更新时在正文最前面明确写出「已更新」+ 改了什么。
+                // 只在标题上写「已更新」不够 —— 正文看起来和上次一模一样，
+                // 用户会觉得「又让我点一次」，不知道该关注哪里。
+                content = getString(R.string.permission_content_privacy_update_notice,
+                        currentVersion)
+                        + "\n\n"
+                        + Settings.getPrivacyPolicyContentForDialog();
+            } else {
+                title = getString(R.string.permission_dialog_title_privacy_agreement);
+                content = Settings.getPrivacyPolicyContentForDialog();
+            }
+
+            MessageDialog dialog = Settings.getPrivacyPolicyDialog(title, content);
             dialog.onDismiss(dialog1 -> {
                 BaseDialog.BUTTON_SELECT_RESULT result = dialog1.getButtonSelectResult();
                 if (BUTTON_OK.equals(result)) {
-                    editor.putInt("privacyPolicyVersion", Settings.getPrivacyPolicyVersion()).apply();
-                }
-                afterAgreedToPrivacyPolicy();
-            });
-            dialog.show();
-        }
-        // 隐私协议更新
-        else if (Settings.getPrivacyPolicyVersion() > prefs.getInt("privacyPolicyVersion", 0)) {
-            // waitDialog.doDismiss();
-            MessageDialog dialog = Settings.getPrivacyPolicyDialog(getString(R.string.permission_info_privacy_updated));
-            dialog.onDismiss(dialog1 -> {
-                BaseDialog.BUTTON_SELECT_RESULT result = dialog1.getButtonSelectResult();
-                if (BUTTON_OK.equals(result)) {
-                    editor.putInt("privacyPolicyVersion", Settings.getPrivacyPolicyVersion()).apply();
+                    editor.putInt("privacyPolicyVersion", currentVersion).apply();
                 }
                 afterAgreedToPrivacyPolicy();
             });
@@ -551,6 +586,12 @@ public class LaunchActivity extends WebViewUpgradeAppCompatActivity implements V
                 // 清除extra
                 intent.removeExtra("download_error");
                 tip(intent.getStringExtra("download_error")).iconError().show();
+            }
+            // 桌面快捷方式：直接启动快捷方式对应的版本
+            else if (intent.hasExtra(FileConstant.SHORTCUT_EXTRA_GAME_PATH)) {
+                String shortcutPath = intent.getStringExtra(FileConstant.SHORTCUT_EXTRA_GAME_PATH);
+                intent.removeExtra(FileConstant.SHORTCUT_EXTRA_GAME_PATH);
+                launchShortcutVersion(shortcutPath);
             }
             else if (Settings.getAutoStart()) {
                 functionManager.checkToSwitch(FunctionKey.GAME_SHELL);
@@ -1080,6 +1121,52 @@ public class LaunchActivity extends WebViewUpgradeAppCompatActivity implements V
                 intent.removeExtra("download_error");
                 // tip(intent.getStringExtra("download_error")).iconError().show();
             }
+            else if (intent.hasExtra(FileConstant.SHORTCUT_EXTRA_GAME_PATH)) {
+                String shortcutPath = intent.getStringExtra(FileConstant.SHORTCUT_EXTRA_GAME_PATH);
+                intent.removeExtra(FileConstant.SHORTCUT_EXTRA_GAME_PATH);
+                launchShortcutVersion(shortcutPath);
+            }
+        }
+    }
+
+    /**
+     * 从桌面快捷方式直接启动指定版本：
+     * 把该版本目录设为当前主体并直接进入游戏，不等待「开始」按钮 / 自动启动设置。
+     */
+    private void launchShortcutVersion(@Nullable String path) {
+        if (path == null || path.isEmpty()) {
+            return;
+        }
+        File dir = new File(path);
+        File[] files = dir.isDirectory() ? dir.listFiles() : null;
+        if (files == null || files.length == 0) {
+            // 目录已失效：禁用该快捷方式并退出进程。
+            // 先移除任务、延迟退出，避免系统把栈顶 Activity 重新拉起来。
+            VersionShortcutUtil.disableForPath(this, path,
+                    getString(R.string.shortcut_game_not_found));
+            finishAndRemoveTask();
+            new android.os.Handler(android.os.Looper.getMainLooper()).postDelayed(() -> {
+                android.os.Process.killProcess(android.os.Process.myPid());
+                System.exit(0);
+            }, 300);
+            return;
+        }
+
+        // 与 FunctionGameShell 的启动检查保持一致：本体缺 importmap.js 时补一个空的
+        if (new File(dir, "game/game.js").exists()) {
+            NonameCompatLauncher.ensureImportmap(path);
+        }
+
+        MMKV.defaultMMKV().putString(FileConstant.GAME_PATH_KEY, path);
+
+        try {
+            EventBus.getDefault().post(new GameStartEvent("游戏开始"));
+            Intent gameIntent = new Intent();
+            gameIntent.setComponent(new ComponentName(getPackageName(), "com.widget.noname.MainActivity"));
+            startActivity(gameIntent);
+            overridePendingTransition(R.anim.zoom_in, R.anim.zoom_out);
+        } catch (Exception e) {
+            tip(e.getMessage()).iconError().show();
         }
     }
 
@@ -1159,6 +1246,38 @@ public class LaunchActivity extends WebViewUpgradeAppCompatActivity implements V
         if (null != functionManager) {
             functionManager.onResume();
         }
+    }
+
+    /**
+     * 日夜模式切换。
+     *
+     * <p>Manifest 里 {@code LaunchActivity} 声明了 {@code uiMode} 属于自行处理的
+     * 配置变化（Cordova 需要，否则 WebView 会跟着重建），代价是系统切换日夜模式时
+     * Activity <b>不会</b>自动重建。所以这里要手动走一遍「重建」，
+     * 否则主题色板（在 onViewCreated 里读）永远停在切换前的样子。
+     *
+     * <p>做法与切主题一致：重建 Activity，让各页面按新的 uiMode 重新取色。
+     * 重建前先把 DialogX 的静态全局字段刷新掉 —— 它不随 Activity 重建而复位。
+     */
+    @Override
+    public void onConfigurationChanged(@androidx.annotation.NonNull android.content.res.Configuration newConfig) {
+        android.content.res.Configuration old = getResources().getConfiguration();
+        boolean dayNightChanged =
+                (old.uiMode & android.content.res.Configuration.UI_MODE_NIGHT_MASK)
+                        != (newConfig.uiMode & android.content.res.Configuration.UI_MODE_NIGHT_MASK);
+
+        super.onConfigurationChanged(newConfig);
+
+        if (!dayNightChanged) {
+            return;
+        }
+
+        MyApplication.onNightModeChanged();
+        com.widget.noname.theme.ThemeResolver.reload(this);
+
+        // 重建自身，让各页面重新读取色板。
+        // 用 recreate() 而不是手动 startActivity：它能保留当前页面栈与 Intent。
+        recreate();
     }
 
     @Override
@@ -1530,13 +1649,8 @@ public class LaunchActivity extends WebViewUpgradeAppCompatActivity implements V
     }
 
                 public static void clearDownloadNotification(Context context) {
-        NotificationManager nm = (NotificationManager) context.getSystemService(NOTIFICATION_SERVICE);
-
-        // 清除所有可能的下载通知ID
-        nm.cancel(DownloadService.PROGRESS_NOTIFICATION_ID); // 原始ID
-        nm.cancel(DownloadService.SUCCESS_NOTIFICATION_ID); // 成功通知ID
-        nm.cancel(DownloadService.FAILURE_NOTIFICATION_ID); // 失败通知ID
-        nm.cancel(DownloadService.CANCEL_NOTIFICATION_ID); // 取消下载通知ID
+        // 清除所有下载通知（进度聚合通知 + 各个下载任务的通知）
+        DownloadService.clearAllNotifications(context);
     }
 }
 

@@ -146,12 +146,18 @@ public class BaseEngine implements DecompressEngine {
 
     protected boolean isMatchedCondition(String condition, String fileName, ImportConfig importConfig) {
         boolean matched = false;
+        // 统一分隔符：见 normalizeZipEntryName 的说明
+        fileName = normalizeZipEntryName(fileName);
         // 嵌套(一层)匹配
         if (condition.startsWith("*/")) {
             // 处理通配符模式，如 */extension.js 或 */abb/xxxx.js
             String suffix = condition.substring(2); // 去掉 "*/" 前缀
             // 检查是否匹配根目录文件
             if (suffix.equals(fileName)) {
+                // 根目录命中：zip 里没有外层文件夹，这在主题包等场景是合法且常见的
+                // （用户把 manifest.json / assets/ 直接打进 zip 根目录）。
+                // 注意即使命中根目录，也要尝试登记嵌套信息之外的处理：
+                // 根目录命中不需要剥前缀，这里只标记匹配。
                 matched = true;
             }
             // 检查是否匹配嵌套结构（去掉第一层目录后匹配）
@@ -236,5 +242,29 @@ public class BaseEngine implements DecompressEngine {
         }
         matcher.appendTail(result);
         return result.toString();
+    }
+
+    /**
+     * 把 zip 条目名里的反斜杠统一成正斜杠。
+     *
+     * <p>zip 规范要求条目分隔符是 {@code /}，但 Windows 上打出来的包并不守规矩：
+     * 资源管理器「发送到 → 压缩(zipped)文件夹」、PowerShell 的
+     * {@code Compress-Archive} 都会写成 {@code assets\images\background\0.jpg}。
+     *
+     * <p>不归一化的后果：按 {@code /} 切分后整条路径被当成「一个文件名」，
+     * 多级匹配条件（形如 <code>*&#47;assets/images/background/0.jpg</code>）
+     * 永远匹配不上，导入直接报「无法确认压缩包类型」——
+     * 这类包在任何设备上都导不进来，不是某台机器的偶发问题。
+     *
+     * <p>⚠️ 写 Javadoc 时注意：正文里出现 {@code *&#47;} 会提前闭合注释块，
+     * 上面那处就是因此改成 HTML 实体转义的。
+     *
+     * <p>单独提成静态方法是为了能纯逻辑单测，不依赖 Android 运行时。
+     */
+    public static String normalizeZipEntryName(String fileName) {
+        if (fileName == null || fileName.indexOf('\\') < 0) {
+            return fileName;
+        }
+        return fileName.replace('\\', '/');
     }
 }

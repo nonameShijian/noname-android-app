@@ -45,7 +45,16 @@
             android:summary="@string/pref_summary_play_splash_animation"
             app:iconSpaceReserved="false" />
 
-    </PreferenceCategory>
+    
+    <ListPreference
+        android:key="night_mode"
+        android:title="@string/pref_title_night_mode"
+        android:summary="@string/pref_summary_night_mode"
+        android:entries="@array/night_mode_options"
+        android:entryValues="@array/night_mode_values"
+        android:defaultValue="follow_system"
+        app:useSimpleSummaryProvider="true"
+        app:iconSpaceReserved="false" /></PreferenceCategory>
 
     <PreferenceCategory
         android:title="@string/pref_category_network_settings"
@@ -133,6 +142,24 @@
             android:defaultValue="default"
             app:useSimpleSummaryProvider="true"
             app:iconSpaceReserved="false" />
+
+        <!-- 主题系统阶段 2：让当前主题包决定弹窗的颜色 / 字号 / 圆角 -->
+        <ListPreference
+            android:key="dialog_style_source"
+            android:title="@string/pref_title_dialog_style_source"
+            android:entries="@array/dialog_style_source_options"
+            android:entryValues="@array/dialog_style_source_values"
+            android:defaultValue="preset"
+            app:useSimpleSummaryProvider="true"
+            app:iconSpaceReserved="false" />
+
+        <!-- 阶段 5：界面音效。主题包的 sounds 段可替换，内置一套兜底 -->
+        <SwitchPreference
+            android:key="sound_effects"
+            android:title="@string/pref_title_sound_effects"
+            android:summary="@string/pref_summary_sound_effects"
+            android:defaultValue="true"
+            app:iconSpaceReserved="false" />
     </PreferenceCategory>
 
     <PreferenceCategory
@@ -194,6 +221,14 @@
             app:key="reset_tutorial_in_version_control_fragment"
             app:title="@string/pref_title_reset_version_tutorial"
             app:summary="@string/pref_summary_reset_version_tutorial"
+            app:iconSpaceReserved="false">
+        </Preference>
+
+        <!-- 更新源教程 -->
+        <Preference
+            app:key="reset_tutorial_in_update_source_fragment"
+            app:title="@string/pref_title_reset_update_source_tutorial"
+            app:summary="@string/pref_summary_reset_update_source_tutorial"
             app:iconSpaceReserved="false">
         </Preference>
 

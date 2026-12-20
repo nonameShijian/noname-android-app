@@ -8,6 +8,7 @@ import android.content.Context;
 import android.content.Intent;
 import android.content.SharedPreferences;
 import android.net.Uri;
+import androidx.annotation.Nullable;
 import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
@@ -228,6 +229,12 @@ public class ManualDirectorySelectFragment extends TutorialFragment {
         return true;
     }
 
-}
+
+    @Override
+    public void onViewCreated(@NonNull View view, @Nullable Bundle savedInstanceState) {
+        super.onViewCreated(view, savedInstanceState);
+        // 整页套主题：本页原本完全没有主题化，换深色主题时会是一整块白底
+        com.widget.noname.theme.ThemedStyler.applyPageTheme(view, requireContext(), false);
+    }}
 
 

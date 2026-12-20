@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+    自定义弹窗内部的文字色。
+
+    这些布局由我们自己组装（DialogX 的 MessageDialog.setCustomView），
+    所以 DialogX 的全局 TextInfo 管不到里面的控件 —— 颜色只能在布局或代码里给。
+
+    ⚠️ 不要在布局里写死 @android:color/black：
+    「配置更新源」那个弹窗原先就是写死黑色，浅色下正常，
+    深色模式下就变成黑字压深色底、完全看不清。
+    这里改成随日夜模式切换的资源，布局只引用这些名字。
+-->
+<resources>
+    <!-- 输入框里已输入的文字 -->
+    <color name="dialog_input_text">#DE000000</color>
+    <!-- 输入框的提示文字（hint） -->
+    <color name="dialog_hint_text">#8A000000</color>
+</resources>

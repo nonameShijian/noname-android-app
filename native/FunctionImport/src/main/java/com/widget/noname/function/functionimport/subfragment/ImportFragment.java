@@ -137,6 +137,8 @@ public class ImportFragment extends Fragment implements View.OnClickListener, Im
     @Override
     public void onViewCreated(@NonNull View view, @Nullable Bundle savedInstanceState) {
         super.onViewCreated(view, savedInstanceState);
+        // 整页套主题：本页原本完全没有主题化，换深色主题时会是一整块白底
+        com.widget.noname.theme.ThemedStyler.applyPageTheme(view, requireContext(), false);
 
         Button startButton = view.findViewById(R.id.import_game_button);
         startButton.setTypeface(MyApplication.getTypeface());

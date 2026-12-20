@@ -22,6 +22,40 @@ import androidx.core.widget.TextViewCompat;
 import androidx.appcompat.widget.AppCompatImageView;
 
 public class NButton extends RelativeLayout {
+    /**
+     * 点击音效回调。
+     *
+     * <p>为什么要注入而不是直接调用：{@code NonameUI} 是底层控件模块，
+     * 依赖方向是 FunctionLibrary → NonameUI，直接引用音效实现会造成循环依赖。
+     * 应用启动时由 {@code MyApplication} 通过
+     * {@link #setAudioFeedbackListener} 把音效实现接进来。
+     *
+     * <p>为 null 时静默（单元测试或极早期启动）。
+     */
+    public interface OnAudioFeedbackListener {
+        void onAudioFeedback(@NonNull android.view.View view);
+    }
+
+    @Nullable
+    private static OnAudioFeedbackListener audioFeedbackListener;
+
+    /** 应用启动时设置一次；传 null 可关闭 */
+    public static void setAudioFeedbackListener(@Nullable OnAudioFeedbackListener listener) {
+        audioFeedbackListener = listener;
+    }
+
+    private static void onAudioFeedback(@NonNull android.view.View view) {
+        OnAudioFeedbackListener listener = audioFeedbackListener;
+        if (listener != null) {
+            try {
+                listener.onAudioFeedback(view);
+            } catch (Exception e) {
+                // 音效失败绝不影响点击本身
+                android.util.Log.w("NButton", "音效回调异常", e);
+            }
+        }
+    }
+
     /** 中文样式的默认字号（sp），与 n_button_text_style 的 textSize 一致 */
     private static final float DEFAULT_TEXT_SP = 38f;
     /** 非中文（单行）样式的最大字号（sp） */
@@ -266,6 +300,8 @@ public class NButton extends RelativeLayout {
                     break;
                 case MotionEvent.ACTION_UP: {
                     executeUpAnimation();
+                    // 点击音效：和开启动画同一条路径，保证「有反馈」的两件事一起发生
+                    onAudioFeedback(this);
 
                     performClick();
                     return true;

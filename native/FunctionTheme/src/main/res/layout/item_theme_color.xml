@@ -1,0 +1,129 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+    编辑器里单行颜色项。
+
+    ⚠️ 色相条是<b>常驻</b>的，不需要点开 —— 上一版做成「点击展开」，
+    结果每个颜色要操作两次（点开、拖、再点收起），切 tab 回来状态还会丢。
+    常驻看起来列表更长，但一次到位，也不用维护展开状态。
+-->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:orientation="vertical"
+    android:paddingTop="10dp"
+    android:paddingBottom="6dp">
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:gravity="center_vertical"
+        android:orientation="horizontal">
+
+        <View
+            android:id="@+id/view_swatch"
+            android:layout_width="26dp"
+            android:layout_height="26dp" />
+
+        <LinearLayout
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:layout_marginStart="10dp"
+            android:orientation="vertical">
+
+            <TextView
+                android:id="@+id/tv_color_key"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:textSize="14sp" />
+
+            <TextView
+                android:id="@+id/tv_color_label"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:textSize="11sp" />
+        </LinearLayout>
+
+        <TextView
+            android:id="@+id/tv_color_value"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:textSize="12sp" />
+    </LinearLayout>
+
+    <!--
+        色相条。只剩一条，明度挪到下面独立的滑杆了 ——
+        原来是「上面色相条 + 下面一条白到黑的细条」合成一个控件，
+        那条黑白小条没有任何文字说明，用户认不出它是明度。
+    -->
+    <com.widget.noname.function.functiontheme.widget.ColorSlider
+        android:id="@+id/slider_color"
+        android:layout_width="match_parent"
+        android:layout_height="30dp"
+        android:layout_marginTop="4dp" />
+
+    <!-- 明度：黑 → 当前色相 -->
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="2dp"
+        android:gravity="center_vertical"
+        android:orientation="horizontal">
+
+        <TextView
+            android:id="@+id/tv_lightness_label"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="@string/theme_editor_lightness"
+            android:textSize="11sp" />
+
+        <SeekBar
+            android:id="@+id/seek_lightness"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:max="100" />
+
+        <TextView
+            android:id="@+id/tv_lightness_value"
+            android:layout_width="48dp"
+            android:layout_height="wrap_content"
+            android:gravity="end"
+            android:textSize="11sp" />
+    </LinearLayout>
+
+    <!--
+        透明度。
+        面板色（surface_panel）默认是 #66000000 这种半透明色，
+        没有这个滑杆的话用户根本无法改那两位 alpha，
+        一旦碰了色条就只能得到不透明色。
+    -->
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="2dp"
+        android:gravity="center_vertical"
+        android:orientation="horizontal">
+
+        <TextView
+            android:id="@+id/tv_alpha_label"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="@string/theme_editor_alpha"
+            android:textSize="11sp" />
+
+        <SeekBar
+            android:id="@+id/seek_alpha"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:max="255" />
+
+        <TextView
+            android:id="@+id/tv_alpha_value"
+            android:layout_width="48dp"
+            android:layout_height="wrap_content"
+            android:gravity="end"
+            android:textSize="11sp" />
+    </LinearLayout>
+</LinearLayout>

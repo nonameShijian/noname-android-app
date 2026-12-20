@@ -67,6 +67,8 @@
             android:layout_marginBottom="48dp" />
     </RelativeLayout>
 
+    <!-- 功能页容器：背景与圆角由 ThemedStyler.panel() 在代码里按主题设置，
+         XML 里的 background 只是无主题/异常时的兜底 -->
     <RelativeLayout
         android:id="@+id/function_container"
         android:layout_width="match_parent"

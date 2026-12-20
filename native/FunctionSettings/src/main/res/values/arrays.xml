@@ -31,4 +31,15 @@
         <item>com.kongzue.dialogx.style.IOSStyle</item>
         <item>com.kongzue.dialogx.style.KongzueStyle</item>
     </string-array>
+
+    <!-- 弹窗样式来源：预设样式 / 跟随主题，值对应 Settings.DIALOG_STYLE_SOURCE_* -->
+    <string-array name="dialog_style_source_options">
+        <item>@string/pref_dialog_style_source_preset</item>
+        <item>@string/pref_dialog_style_source_theme</item>
+    </string-array>
+
+    <string-array name="dialog_style_source_values">
+        <item>preset</item>
+        <item>theme</item>
+    </string-array>
 </resources>

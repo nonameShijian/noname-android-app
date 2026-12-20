@@ -34,6 +34,7 @@ import com.widget.noname.common.function.BaseFunction;
 import com.widget.noname.util.TabHelper;
 import com.widget.noname.common.util.PagerHelper;
 import com.widget.noname.function.FunctionKey;
+import com.widget.noname.theme.ThemedStyler;
 
 import org.greenrobot.eventbus.EventBus;
 import org.greenrobot.eventbus.Subscribe;
@@ -86,6 +87,8 @@ public class FunctionImport extends BaseFunction {
         // viewPager2.setCurrentItem(int, boolean); // boolean表示是否启用滑动动画
 
         TabLayout tabLayout = view.findViewById(R.id.tab_layout);
+        // Tab 文字与指示器颜色跟随主题
+        ThemedStyler.tabs(tabLayout, getContext());
         new TabLayoutMediator(tabLayout, viewPager2, (tab, position) -> {
             tab.setText(getTabTitle(position));
             // Material 的 Tab 默认 textAllCaps=true，英文会被强制显示为大写

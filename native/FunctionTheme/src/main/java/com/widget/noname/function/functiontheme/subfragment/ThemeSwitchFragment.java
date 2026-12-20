@@ -46,6 +46,7 @@ import com.widget.noname.function.functiontheme.adapter.ThemeSwitchAdapter;
 import com.widget.noname.function.functiontheme.dialog.ThemeDetailDialog;
 import com.widget.noname.common.util.DialogXUtil;
 import com.widget.noname.common.util.FileUtil;
+import com.widget.noname.theme.ThemedStyler;
 
 import org.greenrobot.eventbus.EventBus;
 import org.greenrobot.eventbus.Subscribe;
@@ -62,7 +63,11 @@ public class ThemeSwitchFragment extends TutorialFragment {
     private ThemeSwitchAdapter adapter;
     private ArrayList<String> themes = new ArrayList<>();
     private String currentTheme;
-    private static final ArrayList<String> defaultThemesName = new ArrayList<>(List.of("原版主题", "小无主题", "教主主题", "默认主题"));
+    // 内置主题名单统一由 BuiltInThemes 维护：
+    // 之前这里单独写了一份字面量，编辑器的「不可修改」判定又要一份，
+    // 两处各写一份迟早会出现「这里禁止删除、那里却允许编辑」的漏洞。
+    private static final ArrayList<String> defaultThemesName =
+            new ArrayList<>(com.widget.noname.theme.BuiltInThemes.names());
 
     public ThemeSwitchFragment() {
 
@@ -103,6 +108,14 @@ public class ThemeSwitchFragment extends TutorialFragment {
 
     private void initViews(View view) {
         recyclerView = view.findViewById(R.id.recycler_view);
+        // 主题页和主界面一样浮在半透明面板上，用面板色而不是页面背景色 ——
+        // 用 background（#FFFFFF）会让这一块在默认主题下变成不透明的白底，
+        // 与原布局（跟着容器 #66000000 走）不一致。
+        ThemedStyler.panel(view, requireContext());
+        // 主题字体优先（没设置则继续用内置 xingkai）。
+        // 字号不在这里统一改：卡片标题/副标题/名字各有语义，
+        // 混用一个字号会让层级消失。
+        ThemedStyler.typefaceRecursive(view, requireContext());
 
         // 网格布局
         // 横屏时显示2列
@@ -113,6 +126,7 @@ public class ThemeSwitchFragment extends TutorialFragment {
         recyclerView.addItemDecoration(new GridSpacingItemDecoration(spanCount, spacing, true));
 
         AppCompatButton importThemeButton = view.findViewById(R.id.btn_import);
+        ThemedStyler.primaryButton(importThemeButton, requireContext());
         importThemeButton.setOnClickListener(v -> {
             selectZipFile();
         });
@@ -182,7 +196,12 @@ public class ThemeSwitchFragment extends TutorialFragment {
             return theme1.compareToIgnoreCase(theme2);
         });
 
-        themes = new ArrayList<>(allThemes);
+        // ⚠️ 原地更新，不要 themes = new ArrayList<>(...)。
+        // adapter 构造时持有的是 themes 这个<b>对象引用</b>；一旦给 themes
+        // 重新赋值，adapter 仍指向旧列表，界面永远不刷新 ——
+        // 表现为「新建/删除主题后列表没变化」。
+        themes.clear();
+        themes.addAll(allThemes);
     }
 
     private void setupAdapter() {
@@ -203,6 +222,48 @@ public class ThemeSwitchFragment extends TutorialFragment {
         });
 
         recyclerView.setAdapter(adapter);
+        // 本页按钮挂主题音效（列表项是卡片，不做点击音，避免滑动误触）
+        com.widget.noname.theme.SoundEffects.attachClickSounds(recyclerView.getRootView());
+    }
+
+    public void onResume() {
+        super.onResume();
+        // 每次回到这一页都重新扫一遍主题目录。
+        // 列表原本只在 onViewCreated 里加载：在编辑器里「新增主题」之后
+        // 切回来，新主题不会出现，看起来像没创建成功。
+        //
+        // 注意 loadThemes 只是把 themes 重新赋值，adapter 仍持有旧的那个列表对象，
+        // 所以必须重建 adapter，否则界面照旧。
+        loadThemes();
+        if (recyclerView != null) {
+            setupAdapter();
+        }
+    }
+
+    /**
+     * 把某个主题声明的图标应用出去。
+     *
+     * <p>删掉正在使用的主题后要切回默认主题，图标必须一起切 ——
+     * 否则桌面图标会一直停在被删主题设的那个，且无从追溯。
+     */
+    private void applyIconOfTheme(@NonNull String themeName) {
+        try {
+            File manifest = new File(new File(requireContext().getFilesDir(),
+                    com.widget.noname.theme.ThemeIntegrity.THEME_PACKAGE_DIR),
+                    themeName + "/manifest.json");
+            if (!manifest.isFile()) {
+                return;
+            }
+            String json = new String(java.nio.file.Files.readAllBytes(manifest.toPath()),
+                    java.nio.charset.StandardCharsets.UTF_8);
+            String icon = com.widget.noname.theme.ThemeManifestEditor.topLevelValue(json, "icon");
+            if (icon != null && !icon.isEmpty()) {
+                Settings.setAppIcon(icon);
+            }
+        } catch (Exception e) {
+            // 切图标失败不该影响删除主题本身
+            android.util.Log.w("ThemeSwitch", "切换图标失败: " + themeName, e);
+        }
     }
 
     private void openThemeDetail(String themeName) {
@@ -223,27 +284,41 @@ public class ThemeSwitchFragment extends TutorialFragment {
 
     private void deleteTheme(String themeName, int position) {
         try {
-            // 删除主题目录
-            File themeDir = new File(requireContext().getFilesDir(),
-                    "theme_package/" + themeName);
+            // 走 ThemePackageStore 而不是自己删目录：
+            // 那边会拒绝内置主题，并顺带清掉该主题的 MMKV 设置
+            // （自定义背景图/启动视频等）。只删目录的话，以后建同名主题
+            // 会「继承」上一个主题的资源，看起来像串了。
+            boolean ok = com.widget.noname.theme.ThemePackageStore
+                    .delete(requireContext(), themeName);
 
-            if (themeDir.exists()) {
-                FileUtil.deleteFolderRecursively(themeDir);
-                // 从列表中移除
+            if (ok) {
                 themes.remove(position);
                 adapter.notifyItemRemoved(position);
                 PopTip.show(getString(com.widget.noname.function.functionlibrary.R.string.theme_deleted_successfully)).iconSuccess().show();
             } else {
+                com.widget.noname.theme.SoundEffects.playError(requireContext());
                 PopTip.show(getString(com.widget.noname.function.functionlibrary.R.string.theme_delete_failed)).iconError().show();
             }
             // 如果删除的是当前主题，切换回默认主题
             if (themeName.equals(currentTheme)) {
-                Settings.setCustomTheme(getString(com.widget.noname.function.functionlibrary.R.string.theme_name_default));
-                currentTheme = getString(com.widget.noname.function.functionlibrary.R.string.theme_name_default);
+                String defaultTheme = getString(
+                        com.widget.noname.function.functionlibrary.R.string.theme_name_default);
+                Settings.setCustomTheme(defaultTheme);
+                currentTheme = defaultTheme;
+                com.widget.noname.theme.ThemeResolver.reload(requireContext());
+                com.widget.noname.MyApplication.applyDialogTheme();
+                com.widget.noname.theme.SoundEffects.reloadAndPreload(requireContext());
+
+                // 图标也要跟着切回默认主题的。
+                // 之前只切了主题，桌面图标仍停在被删主题设的那个 ——
+                // 用户重新进应用会发现图标还是旧的，而且再找不到它属于哪个主题。
+                applyIconOfTheme(defaultTheme);
+
                 adapter.setSelectedTheme(currentTheme);
             }
         } catch (Exception e) {
             e.printStackTrace();
+            com.widget.noname.theme.SoundEffects.playError(requireContext());
             PopTip.show(getString(com.widget.noname.function.functionlibrary.R.string.theme_delete_error)).iconError().show();
         }
     }

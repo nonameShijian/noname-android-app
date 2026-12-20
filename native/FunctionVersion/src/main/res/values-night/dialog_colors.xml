@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 夜间模式下自定义弹窗内部的文字色，见 values/dialog_colors.xml 的说明 -->
+<resources>
+    <color name="dialog_input_text">#E6FFFFFF</color>
+    <color name="dialog_hint_text">#99FFFFFF</color>
+</resources>

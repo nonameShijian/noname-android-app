@@ -2,12 +2,7 @@ package com.widget.noname.function.functionimport.subfragment;
 
 import static android.content.Context.MODE_PRIVATE;
 
-import android.content.Context;
-import android.content.SharedPreferences;
 import android.os.Bundle;
-import android.os.Handler;
-import android.os.Looper;
-import android.os.Message;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
@@ -30,8 +25,8 @@ import com.widget.noname.function.functionlibrary.data.LogEntry;
 import com.widget.noname.function.functionimport.R;
 import com.widget.noname.common.util.DialogXUtil;
 
-import java.util.HashSet;
-import java.util.Set;
+import java.util.HashMap;
+import java.util.Map;
 
 public class ImportFileFragment extends TutorialFragment {
     private static final String TAG = "ImportFileFragment";
@@ -40,14 +35,10 @@ public class ImportFileFragment extends TutorialFragment {
 
     private MessageRecyclerAdapter adapter = null;
 
-    private Handler handler = null;
-
-    private static final int MSG_UPDATE_SCREEN_MESSAGE = 3;
-
     private ImportEventViewModel viewModel;
 
-    // 用 timestamp 当 ID
-    private final Set<Long> shownLogIds = new HashSet<>();
+    /** log 条目 id -> adapter 位置，动态进度行按 id 原地更新而不是追加 */
+    private final Map<Long, Integer> logPositions = new HashMap<>();
 
     protected int getFragmentPosition() {
         return 0;
@@ -74,8 +65,8 @@ public class ImportFileFragment extends TutorialFragment {
     @Override
     public void onViewCreated(@NonNull View view, @Nullable Bundle savedInstanceState) {
         super.onViewCreated(view, savedInstanceState);
-
-        handler = new ImportFileHandler(Looper.getMainLooper());
+        // 整页套主题：本页原本完全没有主题化，换深色主题时会是一整块白底
+        com.widget.noname.theme.ThemedStyler.applyPageTheme(view, requireContext(), false);
 
         messageRecyclerView = view.findViewById(R.id.message_recycler);
         adapter = new MessageRecyclerAdapter();
@@ -89,39 +80,26 @@ public class ImportFileFragment extends TutorialFragment {
         viewModel = new ViewModelProvider(requireActivity()).get(ImportEventViewModel.class);
         // 观察日志消息
         viewModel.getLogList().observe(getViewLifecycleOwner(), entries -> {
+            boolean added = false;
             for (LogEntry entry : entries) {
-                if (!shownLogIds.contains(entry.getId())) {
-                    addMessageToScreen(entry.getMessage());
-                    shownLogIds.add(entry.getId());
+                Integer position = logPositions.get(entry.getId());
+                if (position == null) {
+                    int newPosition = adapter.getItemCount();
+                    adapter.addMessage(entry.getMessage());
+                    logPositions.put(entry.getId(), newPosition);
+                    added = true;
+                } else {
+                    // 已存在的条目（进度 / 当前文件）原地更新文字，不新增行
+                    adapter.updateMessage(position, entry.getMessage());
                 }
+            }
+            if (added) {
+                messageRecyclerView.scrollToPosition(adapter.getItemCount() - 1);
             }
         });
     }
 
     private void initMessageAdapter() {
         adapter.addMessage(getContext().getString(com.widget.noname.function.functionlibrary.R.string.import_progress_importing_file));
-    }
-
-    public void addMessageToScreen(String msg) {
-        Message message = handler.obtainMessage();
-        message.what = MSG_UPDATE_SCREEN_MESSAGE;
-        message.obj = msg;
-        message.sendToTarget();
-    }
-
-    private class ImportFileHandler extends Handler {
-        public ImportFileHandler(Looper looper) {
-            super(looper);
-        }
-
-        @Override
-        public void handleMessage(@NonNull Message msg) {
-            super.handleMessage(msg);
-
-            if (msg.what == MSG_UPDATE_SCREEN_MESSAGE) {
-                adapter.addMessage(String.valueOf(msg.obj));
-                messageRecyclerView.smoothScrollToPosition(adapter.getItemCount() - 1);
-            }
-        }
     }
 }

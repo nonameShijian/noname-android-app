@@ -30,6 +30,7 @@ import android.view.View;
 import android.webkit.WebSettings;
 import android.webkit.WebView;
 
+import androidx.annotation.NonNull;
 import androidx.appcompat.app.AppCompatDelegate;
 import com.tencent.mmkv.MMKV;
 import com.widget.noname.common.util.FileConstant;
@@ -42,6 +43,7 @@ import com.widget.noname.engine.CustomWebViewEngine;
 import com.widget.noname.function.functionlibrary.bridge.JsBridgeInterface;
 import com.widget.noname.eventbus.GameExitEvent;
 import com.widget.noname.eventbus.SettingsChangeEvent;
+import com.widget.noname.nativelib.NativeLib;
 
 import org.apache.cordova.CordovaActivity;
 import org.apache.cordova.CordovaWebViewEngine;
@@ -49,6 +51,7 @@ import org.greenrobot.eventbus.EventBus;
 import org.greenrobot.eventbus.Subscribe;
 import org.greenrobot.eventbus.ThreadMode;
 
+import java.io.File;
 import java.net.URI;
 import java.net.URISyntaxException;
 
@@ -58,6 +61,33 @@ public class MainActivity extends CordovaActivity {
     @Override
     public void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
+
+        // 把旧版本创建、仍带 CLEAR_TASK 的固定快捷方式升级为「恢复/切换」语义
+        try {
+            com.widget.noname.function.functionversion.util.VersionShortcut
+                    .upgradePinnedShortcuts(this);
+        } catch (Throwable ignored) {
+        }
+
+        // 桌面快捷方式直接启动：在创建 WebView 之前切到快捷方式对应的版本目录，
+        // 并初始化 WebViewFileSystemLoader（正常流程由 LaunchActivity 完成）。
+        // 若快捷方式对应的目录已失效，则禁用快捷方式并退出（不再继续启动游戏）。
+        if (applyShortcutGamePath()) {
+            return;
+        }
+        // 必须在创建 WebView 之前设好本进程的数据目录后缀（每个版本一个独立目录）。
+        // 若当前进程已经锁定为别的版本（例如从桌面快捷方式切到另一个版本时旧进程还活着），
+        // 只能退出进程，让系统在新进程里按新版本重新启动 MainActivity。
+        if (!ensureWebViewDataDir()) {
+            Log.i(TAG, "WebView 数据目录需要切换，重启进程");
+            android.os.Process.killProcess(android.os.Process.myPid());
+            System.exit(0);
+            return;
+        }
+        // 快捷方式/热切换进入 MainActivity 时不会经过 LaunchActivity，
+        // 这里必须补一次 WebViewFileSystemLoader 初始化，否则 WebView 读不到游戏文件会黑屏。
+        com.widget.noname.util.GameFileSystemLoader.ensureInitialized(this,
+                MMKV.defaultMMKV().getString(FileConstant.GAME_PATH_KEY, null));
 
         // 如果是重建，那会失去很多初始化的内容
         // 所以跳转到主界面
@@ -156,12 +186,74 @@ public class MainActivity extends CordovaActivity {
             loadCustomUrl();
         }
 
-        tip(com.widget.noname.function.functionlibrary.R.string.app_free_warning).iconWarning().show();
+        // 进入 WebView 时的「完全免费」提示显示 3 秒
+        tip(com.widget.noname.function.functionlibrary.R.string.app_free_warning)
+                .iconWarning()
+                .autoDismiss(3000)
+                .show();
 
         // 日间/夜间 跟随系统
-        AppCompatDelegate.setDefaultNightMode(AppCompatDelegate.MODE_NIGHT_FOLLOW_SYSTEM);
+        Settings.applyNightMode();
 
         registerPredictiveBackCallback();
+    }
+
+    /**
+     * 确保本进程的 WebView 数据目录后缀对应当前游戏主体（目录名）。
+     *
+     * @return true 表示已经就绪；false 表示本进程已锁定到别的后缀，需要重启进程
+     */
+    private boolean ensureWebViewDataDir() {
+        String gameDir = MMKV.defaultMMKV().getString(FileConstant.GAME_PATH_KEY, null);
+        String suffix = (gameDir == null || gameDir.isEmpty())
+                ? null : new File(gameDir).getName();
+        return com.widget.noname.util.WebViewDataDir.ensureApplied(suffix);
+    }
+
+    /**
+     * 处理桌面快捷方式带来的版本路径。
+     *
+     * <p>快捷方式直接指向本 Activity（不再经过 LaunchActivity），因此这里要自己
+     * 完成那两件启动准备：把版本目录写入 GAME_PATH_KEY，并初始化原生加载器
+     * （它决定 WebView 从哪个游戏目录读文件）。
+     */
+    /** @return true 表示快捷方式已失效、正在退出，调用方应直接 return */
+    private boolean applyShortcutGamePath() {
+        Intent intent = getIntent();
+        if (intent == null) {
+            return false;
+        }
+        String path = intent.getStringExtra(FileConstant.SHORTCUT_EXTRA_GAME_PATH);
+        if (path == null || path.isEmpty()) {
+            return false;
+        }
+        // 消费掉 extra，避免 Activity 重建时重复处理
+        intent.removeExtra(FileConstant.SHORTCUT_EXTRA_GAME_PATH);
+
+        File dir = new File(path);
+        File[] files = dir.isDirectory() ? dir.listFiles() : null;
+        if (files == null || files.length == 0) {
+            // 目录已失效：禁用该快捷方式并退出进程（不要让用户进到错误的版本 / 空白页）。
+            // 先移除任务再退出，否则系统会把栈顶的 MainActivity 重新拉起，形成重启循环。
+            Log.w(TAG, "快捷方式对应的版本目录不存在，禁用快捷方式并退出: " + path);
+            com.widget.noname.util.VersionShortcutUtil.disableForPath(this, path,
+                    getString(com.widget.noname.function.functionlibrary.R.string
+                            .shortcut_game_not_found));
+            finishAndRemoveTask();
+            new android.os.Handler(android.os.Looper.getMainLooper()).postDelayed(() -> {
+                android.os.Process.killProcess(android.os.Process.myPid());
+                System.exit(0);
+            }, 300);
+            return true;
+        }
+
+        if (new File(dir, "game/game.js").exists()) {
+            NonameCompatLauncher.ensureImportmap(path);
+        }
+        MMKV.defaultMMKV().putString(FileConstant.GAME_PATH_KEY, path);
+
+        com.widget.noname.util.GameFileSystemLoader.ensureInitialized(this, path);
+        return false;
     }
 
     /**
@@ -247,6 +339,58 @@ public class MainActivity extends CordovaActivity {
                 }
             }
         }
+        if (intent.hasExtra(FileConstant.SHORTCUT_EXTRA_GAME_PATH)) {
+            handleShortcutInRunningProcess(intent);
+        }
+    }
+
+    /**
+     * 已有游戏在运行时又收到一个桌面快捷方式的启动请求。
+     *
+     * <p>同一版本：直接留在当前游戏；不同版本：本进程的 WebView 数据目录后缀已经
+     * 锁定在旧版本，必须换新进程重新进入，否则两个版本会共用同一份 localStorage/IndexedDB。
+     */
+    private void handleShortcutInRunningProcess(@NonNull Intent intent) {
+        String path = intent.getStringExtra(FileConstant.SHORTCUT_EXTRA_GAME_PATH);
+        intent.removeExtra(FileConstant.SHORTCUT_EXTRA_GAME_PATH);
+        if (path == null || path.isEmpty()) {
+            return;
+        }
+        File dir = new File(path);
+        File[] files = dir.isDirectory() ? dir.listFiles() : null;
+        if (files == null || files.length == 0) {
+            Log.w(TAG, "快捷方式对应的版本目录不存在，禁用快捷方式并退出: " + path);
+            com.widget.noname.util.VersionShortcutUtil.disableForPath(this, path,
+                    getString(com.widget.noname.function.functionlibrary.R.string
+                            .shortcut_game_not_found));
+            finishAndRemoveTask();
+            new android.os.Handler(android.os.Looper.getMainLooper()).postDelayed(() -> {
+                android.os.Process.killProcess(android.os.Process.myPid());
+                System.exit(0);
+            }, 300);
+            return;
+        }
+
+        String currentPath = MMKV.defaultMMKV().getString(FileConstant.GAME_PATH_KEY, null);
+        if (path.equals(currentPath)) {
+            // 已经在这个版本里了，直接把当前游戏留在前台
+            return;
+        }
+
+        if (new File(dir, "game/game.js").exists()) {
+            NonameCompatLauncher.ensureImportmap(path);
+        }
+        MMKV.defaultMMKV().putString(FileConstant.GAME_PATH_KEY, path);
+
+        // 先启动一个不带快捷方式 extra 的新 MainActivity（它会读取刚写入的当前主体），
+        // 再结束旧进程，让新进程以该版本对应的 WebView 数据目录重新启动。
+        Intent relaunch = new Intent(this, MainActivity.class);
+        relaunch.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TASK);
+        startActivity(relaunch);
+        new android.os.Handler(android.os.Looper.getMainLooper()).postDelayed(() -> {
+            android.os.Process.killProcess(android.os.Process.myPid());
+            System.exit(0);
+        }, 300);
     }
 
     @Override
@@ -318,7 +462,7 @@ public class MainActivity extends CordovaActivity {
         tip(com.widget.noname.function.functionlibrary.R.string.compat_mode_launching)
                 .iconWarning().show();
 
-        AppCompatDelegate.setDefaultNightMode(AppCompatDelegate.MODE_NIGHT_FOLLOW_SYSTEM);
+        Settings.applyNightMode();
     }
 
     // 加载自定义URL

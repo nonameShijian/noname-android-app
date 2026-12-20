@@ -83,7 +83,7 @@ import io.reactivex.rxjava3.android.schedulers.AndroidSchedulers;
 import io.reactivex.rxjava3.core.Observable;
 import io.reactivex.rxjava3.schedulers.Schedulers;
 
-public class AssetFragment extends TutorialFragment implements RadioGroup.OnCheckedChangeListener {
+public class AssetFragment extends TutorialFragment  {
     private static final String TAG = "AssetFragment";
     // 默认下载地址，后面可以自己配置
     public static String DEFAULT_UPDATE_URL_GITHUB = null;
@@ -150,7 +150,6 @@ public class AssetFragment extends TutorialFragment implements RadioGroup.OnChec
                 .message(com.widget.noname.function.functionlibrary.R.string.tutorial_version_asset_01)
                 .guide(getView().findViewById(R.id.button_click_ask_update))
                 .message(com.widget.noname.function.functionlibrary.R.string.tutorial_version_asset_02)
-                .guide(getView().findViewById(R.id.button_config_update_source))
                 .message(com.widget.noname.function.functionlibrary.R.string.tutorial_version_asset_04)
                 .build();
     }
@@ -173,6 +172,8 @@ public class AssetFragment extends TutorialFragment implements RadioGroup.OnChec
     @Override
     public void onViewCreated(@NonNull View view, @Nullable Bundle savedInstanceState) {
         super.onViewCreated(view, savedInstanceState);
+        // 整页套主题：本页原本完全没有主题化，换深色主题时会是一整块白底
+        com.widget.noname.theme.ThemedStyler.applyPageTheme(view, requireContext(), false);
 
         TextView updateChangeLog = view.findViewById(R.id.tv_update_change_log);
         if (updateChangeLog != null) {
@@ -184,12 +185,8 @@ public class AssetFragment extends TutorialFragment implements RadioGroup.OnChec
     }
 
     private void initView(View view) {
-        RadioGroup radioGroup = view.findViewById(R.id.radio_group_update);
-        radioGroup.setOnCheckedChangeListener(this);
 
         view.findViewById(R.id.button_click_ask_update).setOnClickListener(v -> askForUpdate());
-        // 添加配置按钮点击事件
-        view.findViewById(R.id.button_config_update_source).setOnClickListener(v -> showUpdateSourceConfigDialog());
     }
 
     @Override
@@ -770,28 +767,6 @@ public class AssetFragment extends TutorialFragment implements RadioGroup.OnChec
                 });
     }
 
-    @Override
-    public void onCheckedChanged(RadioGroup group, int checkedId) {
-        String checkUrl = null;
-
-        if (checkedId == R.id.ratio_button_github) {
-            checkUrl = DEFAULT_UPDATE_URL_GITHUB;
-        }
-//        else if (checkedId == R.id.ratio_button_gitee) {
-//            checkUrl = UPDATE_URL_GITLAB;
-//        }
-
-        // String url = MMKV.defaultMMKV().getString(FileConstant.UPDATE_URL_KEY, "");
-
-        // if (!Objects.equals(checkUrl, url)) {
-            MMKV.defaultMMKV().putString(FileConstant.UPDATE_URL_KEY, checkUrl);
-            data.setUpdateUri(checkUrl);
-            data.setUpdateVersion(getString(com.widget.noname.function.functionlibrary.R.string.common_progress_refreshing));
-            data.setUpdateChangeLog(getString(com.widget.noname.function.functionlibrary.R.string.common_progress_refreshing));
-            data.setUpdateStatus(AssetFragmentData.STATUS_CHECKING);
-            updateVersionInfo(checkUrl);
-        // }
-    }
 
     @Subscribe(threadMode = ThreadMode.MAIN)
     public void onExtraZipFile(MsgVersionControl msg) {
@@ -875,4 +850,3 @@ public class AssetFragment extends TutorialFragment implements RadioGroup.OnChec
         }
     }
 }
-

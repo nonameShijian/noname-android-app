@@ -68,6 +68,18 @@ public class WebViewSelectionActivity extends Activity {
         super.onCreate(savedInstanceState);
         setContentView(R.layout.activity_webview_selector);
 
+        // 后台扫描一次下载目录：把丢失了登记记录的历史下载 APK 补回列表。
+        // 旧版本只靠「待安装」记录让文件显示，该记录被清掉后文件会从界面上消失。
+        new Thread(() -> {
+            if (WebViewUpgradeUtils.recoverOrphanedDownloads(getApplicationContext())) {
+                runOnUiThread(() -> {
+                    if (!isFinishing() && !isDestroyed()) {
+                        recreate();
+                    }
+                });
+            }
+        }, "webview-download-recover").start();
+
         // 设置全屏沉浸模式
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
             // Android 11 (API 30) 及以上推荐使用 WindowInsetsController

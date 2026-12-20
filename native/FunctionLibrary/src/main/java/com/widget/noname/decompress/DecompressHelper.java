@@ -8,6 +8,7 @@ import android.app.Activity;
 import android.app.ProgressDialog;
 import android.content.Intent;
 import android.content.pm.PackageManager;
+import androidx.annotation.NonNull;
 import android.net.Uri;
 import android.os.Build;
 import android.provider.DocumentsContract;
@@ -247,10 +248,10 @@ public class DecompressHelper {
 
                             for (int i = 0; i < importConfigs.size(); i++) {
                                 String configName = importConfigs.get(i).getName();
-                                if ("无名杀·本体包".equals(configName)) {
+                                if (DecompressManager.TYPE_GAME_MAIN.equals(configName)) {
                                     hasMainPackage = true;
                                     mainPackageIndex = i;
-                                } else if ("HTML项目包".equals(configName)) {
+                                } else if (DecompressManager.TYPE_HTML.equals(configName)) {
                                     hasHtmlPackage = true;
                                 }
                             }
@@ -362,11 +363,19 @@ public class DecompressHelper {
         File dir = fragmentActivity.getExternalFilesDir(null);
         File[] files = dir.listFiles();
         if (files == null || files.length == 0) {
-            if (
-                    !importConfig.getName().equals("无名杀·本体包") &&
-                    importConfig.getName().equals("HTML项目包") &&
-                    importConfig.getName().equals("主题包")
-            ) {
+            // 只有「需要落到已有游戏目录」的包才要求先有本体。
+            //
+            // 原写法用 && 把三个 equals 串起来，条件永远为假，所以这段检查从未生效。
+            // 修正时要注意：主题包**明确不属于**这一类 —— 它解压到
+            // files/theme_package/ 下，和游戏主体毫无关系（见下面「主题包和游戏主体
+            // 无关，直接解压到主题目录」的分支），所以必须在白名单里放行。
+            // 真正需要已有本体的只有扩展包，而扩展包在下面还有单独的过滤逻辑，
+            // 这里只拦「没有任何可用目标」的极端情况。
+            String name = importConfig.getName();
+            boolean needsExistingGame = !name.equals(DecompressManager.TYPE_GAME_MAIN)
+                    && !name.equals(DecompressManager.TYPE_HTML)
+                    && !name.equals(DecompressManager.TYPE_THEME);
+            if (needsExistingGame) {
                 callback.onLog(fragmentActivity.getString(R.string.extract_error_no_gamemain_limit));
                 return;
             }
@@ -402,13 +411,19 @@ public class DecompressHelper {
         }
 
         // 添加"新增目录"选项
-        if (importConfig.getName().equals("无名杀·本体包") || importConfig.getName().equals("HTML项目包")) {
+        if (importConfig.getName().equals(DecompressManager.TYPE_GAME_MAIN) || importConfig.getName().equals(DecompressManager.TYPE_HTML)) {
             titles.add(fragmentActivity.getString(R.string.import_action_create_directory));
             paths.add("NEW_DIRECTORY");
         }
 
         // 主题包和游戏主体无关，直接解压到主题目录
-        if (importConfig.getName().equals("主题包")) {
+        if (importConfig.getName().equals(DecompressManager.TYPE_THEME)) {
+            // 体积检查：主题包会把整份资源复制进私有目录，
+            // 太大的包会让解压变慢、占存储，分享也传不出去。
+            // 放在解压之前，避免解到一半才发现过大、留下半个主题目录。
+            if (!checkThemeSize(config)) {
+                return;
+            }
             String extractPath = manager.getExtractPath(gamePath, importConfig);
             config.setExtractPath(extractPath);
             startDecompression(manager, importConfig, config);
@@ -419,7 +434,16 @@ public class DecompressHelper {
         // 注意用 paths.size() 而不是 files.length：
         // paths 是过滤后的真实可用目标（扩展包时已剔除普通 HTML 项目），
         // 用原始目录数会算出「有多个目标」而弹出一个其实只有一项的选择框。
-        if (paths.size() == 1 && !importConfig.getName().equals("无名杀·本体包")) {
+        // 只有一个可用目标时直接解压，不用弹菜单。
+        //
+        // ⚠️ 但「新建目录」也占一个 paths 元素：当环境里没有任何游戏主体时
+        // paths 里就只有 NEW_DIRECTORY 这一项。这时不能把它当真路径去解压
+        // （原来就是这里出的问题：把字符串 "NEW_DIRECTORY" 当路径传给了
+        // getExtractPath → 解压到 /NEW_DIRECTORY → Cannot create output directories）。
+        // 必须继续走下面的菜单，并在选中它时弹「输入目录名」对话框。
+        if (paths.size() == 1
+                && !"NEW_DIRECTORY".equals(paths.get(0))
+                && !importConfig.getName().equals(DecompressManager.TYPE_GAME_MAIN)) {
             String extractPath = manager.getExtractPath(paths.get(0), importConfig);
             config.setExtractPath(extractPath);
             startDecompression(manager, importConfig, config);
@@ -507,6 +531,43 @@ public class DecompressHelper {
                     return false;
                 })
                 .show(fragmentActivity);
+    }
+
+    /**
+     * 主题包体积检查。
+     *
+     * <p>用压缩包自身的文件大小粗判 —— 不去读 zip 的中心目录：
+     * 用户拿到的就是那个文件，它多大最有说服力；解压后的实际占用会更大，
+     * 所以上限按压缩包尺寸定，留了余量。
+     *
+     * <p>校验不通过时给用户一个明确的提示并中止导入，
+     * 而不是解压到一半再失败（那样会留下半个主题目录）。
+     *
+     * @return true 表示可以继续；false 表示已提示用户并应中止
+     */
+    private boolean checkThemeSize(@NonNull DecompressConfig config) {
+        String archivePath = config.getArchivePath();
+        if (archivePath == null) {
+            // 从流（分享进来的）导入时拿不到大小，跳过检查
+            return true;
+        }
+        java.io.File file = new java.io.File(archivePath);
+        if (!file.isFile()) {
+            return true;
+        }
+        long size = file.length();
+        String error = com.widget.noname.theme.ThemeSizeLimit.checkTotal(size);
+        if (error != null) {
+            callback.onLog(error);
+            return false;
+        }
+        if (com.widget.noname.theme.ThemeSizeLimit.shouldWarn(size)) {
+            // 只是提示，不阻止 —— 合理的大主题应该能装
+            callback.onLog("提示：主题包较大（"
+                    + com.widget.noname.theme.ThemeSizeLimit.format(size)
+                    + "），导入会稍慢");
+        }
+        return true;
     }
 
     private void startDecompression(DecompressManager manager, ImportConfig importConfig, DecompressConfig config) {

@@ -1,0 +1,246 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+    主题编辑器。
+
+    左右两栏：左边是编辑区，右边是实时预览。
+    横屏时并排（Viewer 在右），竖屏时叠成上下（预览在上、编辑在下）——
+    预览固定在前，是因为「改了什么立刻看到」是这个页面的全部价值，
+    让用户滚动才能看到预览就失去意义了。
+-->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:id="@+id/editor_root"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:orientation="horizontal">
+
+    <!-- 编辑区 -->
+    <LinearLayout
+        android:layout_width="0dp"
+        android:layout_height="match_parent"
+        android:layout_weight="1"
+        android:orientation="vertical">
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:gravity="center_vertical"
+            android:orientation="horizontal"
+            android:paddingHorizontal="16dp"
+            android:paddingTop="8dp">
+
+            <TextView
+                android:id="@+id/tv_editing_theme"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:textSize="15sp"
+                android:textStyle="bold" />
+
+            <Button
+                android:id="@+id/btn_revert"
+                style="?attr/borderlessButtonStyle"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="@string/theme_editor_revert" />
+
+            <Button
+                android:id="@+id/btn_save"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="@string/theme_editor_save" />
+        </LinearLayout>
+
+        <!--
+            内置主题只读提示条。
+            内置主题随 APK 分发，改了也会在下次更新时被覆盖，所以直接不允许编辑，
+            改为引导用户「新增主题」复制一份出来改。
+        -->
+        <LinearLayout
+            android:id="@+id/box_builtin_notice"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:gravity="center_vertical"
+            android:orientation="horizontal"
+            android:paddingHorizontal="16dp"
+            android:paddingBottom="8dp"
+            android:visibility="gone">
+
+            <TextView
+                android:id="@+id/tv_builtin_notice"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:text="@string/theme_editor_builtin_readonly"
+                android:textSize="12sp" />
+
+            <Button
+                android:id="@+id/btn_duplicate"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="@string/theme_editor_duplicate" />
+        </LinearLayout>
+
+        <!--
+            编辑器分组标签：信息 / 资源 / 字号 / 形状 / 浅色 / 深色
+
+            原来只有「浅色 / 深色」两个，所有内容挤在一个长列表里 ——
+            颜色有 10 项且每项带一条色条，想改个背景图要滚很久。
+            现在按用途拆开，一次只看一类。
+
+            用 TabMode.SCROLLABLE：6 个中文标签在竖屏装不下，
+            固定模式会把字压成两行。
+        -->
+        <com.google.android.material.tabs.TabLayout
+            android:id="@+id/tab_palette"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            app:tabMode="scrollable" />
+
+        <ScrollView
+            android:id="@+id/scroll_editor"
+            android:layout_width="match_parent"
+            android:layout_height="0dp"
+            android:layout_weight="1"
+            android:fillViewport="true">
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical"
+                android:paddingHorizontal="16dp"
+                android:paddingBottom="24dp">
+
+                <!-- ============ 信息 ============ -->
+                <LinearLayout
+                    android:id="@+id/pane_info"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:orientation="vertical">
+
+                    <TextView
+                        android:id="@+id/tv_section_meta"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="12dp"
+                        android:text="@string/theme_editor_section_meta"
+                        android:textSize="13sp" />
+
+                    <LinearLayout
+                        android:id="@+id/box_meta"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:orientation="vertical" />
+                </LinearLayout>
+
+                <!-- ============ 资源 ============ -->
+                <LinearLayout
+                    android:id="@+id/pane_assets"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:orientation="vertical"
+                    android:visibility="gone">
+
+                    <TextView
+                        android:id="@+id/tv_section_assets"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="12dp"
+                        android:text="@string/theme_editor_section_assets"
+                        android:textSize="13sp" />
+
+                    <LinearLayout
+                        android:id="@+id/box_assets"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:orientation="vertical" />
+                </LinearLayout>
+
+                <!-- ============ 字号 ============ -->
+                <LinearLayout
+                    android:id="@+id/pane_typography"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:orientation="vertical"
+                    android:visibility="gone">
+
+                    <TextView
+                        android:id="@+id/tv_section_typography"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="12dp"
+                        android:text="@string/theme_editor_section_typography"
+                        android:textSize="13sp" />
+
+                    <LinearLayout
+                        android:id="@+id/box_typography"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:orientation="vertical" />
+                </LinearLayout>
+
+                <!-- ============ 形状 ============ -->
+                <LinearLayout
+                    android:id="@+id/pane_shape"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:orientation="vertical"
+                    android:visibility="gone">
+
+                    <TextView
+                        android:id="@+id/tv_section_shape"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="12dp"
+                        android:text="@string/theme_editor_section_shape"
+                        android:textSize="13sp" />
+
+                    <LinearLayout
+                        android:id="@+id/box_numbers"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:orientation="vertical" />
+                </LinearLayout>
+
+                <!-- ============ 浅色 / 深色 两套色板共用这一个容器 ============ -->
+                <LinearLayout
+                    android:id="@+id/pane_colors"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:orientation="vertical"
+                    android:visibility="gone">
+
+                    <TextView
+                        android:id="@+id/tv_section_colors"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="12dp"
+                        android:text="@string/theme_editor_section_colors"
+                        android:textSize="13sp" />
+
+                    <!-- 颜色项由代码动态填充：键名与 ThemeResolver.Style 一一对应 -->
+                    <LinearLayout
+                        android:id="@+id/box_colors"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:orientation="vertical" />
+                </LinearLayout>
+            </LinearLayout>
+        </ScrollView>
+    </LinearLayout>
+
+    <!-- 实时预览 -->
+    <ScrollView
+        android:id="@+id/scroll_preview"
+        android:layout_width="0dp"
+        android:layout_height="match_parent"
+        android:layout_weight="1">
+
+        <LinearLayout
+            android:id="@+id/box_preview"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical"
+            android:padding="12dp" />
+    </ScrollView>
+</LinearLayout>
